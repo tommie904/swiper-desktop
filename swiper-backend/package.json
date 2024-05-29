@@ -1,0 +1,23 @@
+{
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.583.0",
+    "@aws-sdk/s3-request-presigner": "^3.583.0",
+    "aws-sdk": "^2.1628.0",
+    "body-parser": "^1.20.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-slow-down": "^2.0.3",
+    "express-validator": "^7.0.1",
+    "ffmpeg": "^0.0.4",
+    "fluent-ffmpeg": "^2.1.3",
+    "http-status-codes": "^2.3.0",
+    "mongodb": "^6.6.2",
+    "mongoose": "^8.4.0",
+    "pino": "^9.1.0",
+    "pino-http": "^10.1.0",
+    "readdir": "^1.0.2",
+    "toobusy-js": "^0.5.1",
+    "uuid": "^9.0.1"
+  }
+}

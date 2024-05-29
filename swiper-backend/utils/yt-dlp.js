@@ -1,0 +1,180 @@
+const util = require('node:util')
+const { exec } = require('child_process');
+const execPromise = util.promisify(exec);
+const path = require('node:path')
+const { YTDLPTitleFormats } = require('../objects/dlp_definitions');
+const { formatResponse } = require('./response');
+const fs_nopromises = require('node:fs');
+const fs = require('node:fs').promises;
+var ffmpeg = require('fluent-ffmpeg');
+
+// Environment variables
+require('dotenv').config()
+const FFMPEG_LOCATION = process.env.FFMPEG_LOCATION
+
+// exec() wrapper for await
+async function execAwait(cmd) {
+    try {
+        const { stdout, stderr } = await execPromise(cmd);
+        if (stdout) {
+            console.log(`stderr: ${stdout}`);
+        }
+        if (stderr) {
+            console.log(`stderr: ${stderr}`);
+        }
+        return 0
+    } catch (ex) {
+        console.error(ex);
+        return -1
+    }
+}
+
+async function executeYTDLP(args) {
+    const execCode = await execAwait(`C:\\Users\\Jay\\source\\repos\\portfolio-projects\\swiper-downloader\\swiper-backend\\lib\\yt-dlp\\yt-dlp.exe ${args}`)
+    return new Promise((resolve, reject) => {
+        if (execCode > -1) {
+            resolve();
+        } else {
+            reject()
+        }
+    });
+}
+
+// TODO : videoFormat will be an object with codec and extension name for the values
+const dlpDownload = async (tokenId, url, outputPath, options = { height: 1080, preferredCodec: 'libx264', audioCodec: 'opus', videoUnmuted: true, embedMetadata: true, titleFormat: YTDLPTitleFormats.NORMAL, videoExtension: 'mp4', audioExtension: 'mp3', audioOnly: false, audioQuality: 0 }) => {
+    try {
+        // Validate
+        if (!outputPath)
+            outputPath = 'C:\\Users\\Jay\\source\\repos\\portfolio-projects\\swiper-downloader\\swiper-backend\\.bin'
+
+        if (!options.height)
+            options.height = 1080
+
+        if (!tokenId) // tokenId is required
+            return null
+
+        // Empty command
+        var command = []
+
+        // Output path
+        var output_dir = path.join(outputPath, tokenId)
+        var temp_ffmpeg_data = path.join(output_dir, 'temp')
+
+        // Return object
+        var downloadResponse = {
+            localPath: null,
+            videoName: null,
+            outputDirectory: output_dir,
+        }
+
+        // Options
+        //command.push(options.audioOnly ? `--extract-audio --no-keep-video` : '')
+        //command.push(options.audioOnly ? `--audio-format ${options.audioExtension}` : '')
+        command.push(options.audioOnly ? `--audio-quality ${options.audioQuality}` : '')
+        command.push(options.embedMetadata ? '--embed-thumbnail ' : '')
+        command.push(options.embedMetadata ? '--add-metadata --compat-options embed-metadata' : '')
+
+        // Compile command
+        //command.push(!options.audioOnly || options.videoUnmuted ? `-f bestvideo+bestaudio/best` : '') // merge audio stream if video isnt set as mute and the option isnt audio only
+        // command.push('-v')
+        //command.push('--list-formats')
+        command.push(`--ffmpeg-location "${FFMPEG_LOCATION}"`)
+        command.push('--ignore-errors')
+        //command.push(`-f "best[height<=${options.height}]+bestaudio/best[height>=${options.height}]+bestaudio"`); // Get the closest resolution, wheather it's greater than or less than our desired height, it'll be resized with FFMPEG later
+        //command.push('-f bestvideo*+bestaudio/best')
+        command.push(`-o "${path.join(output_dir, options.titleFormat).replace(/\\$/g, '')}"`); // Output formatting
+        command.push(`"${url}"`); // URL input
+        console.log(command) // Debugging (prints the compiled command to the console)
+
+        // Execute combined command
+        await executeYTDLP(command.join(' '))
+
+        // Return the video file path
+        var files = await fs.readdir(output_dir);
+        if (files.length > 0)
+            downloadResponse.localPath = path.join(output_dir, files[0]),
+                downloadResponse.videoName = files[0]
+
+        // Use FFMPEG to re-encode file (if needed)
+        const process = async () => {
+            return new Promise((resolve, reject) => {
+                try {
+                    // FFMPEG video object
+                    var video = ffmpeg(downloadResponse.localPath)
+                    var fileType = null
+
+                    // FFProbe the file and feed back key information about the file
+                    video.ffprobe(function (err, data) {
+                        var codecType = data.streams[0].codec_type
+                        fileType = codecType
+                    });
+
+                    // Global events
+                    video.on('progress', function (progress) {
+                        console.log('Processing: ' + (Number(progress.percent) || 0) + '%');
+                    })
+                    video.on('end', async function () {
+                        await fs.truncate(downloadResponse.localPath, 0);
+                        await fs.writeFile(downloadResponse.localPath, fs_nopromises.createReadStream(temp_ffmpeg_data));
+                        await fs.unlink(temp_ffmpeg_data)
+
+                        // Change extension for audio files only
+                        if (options.audioOnly || fileType == 'audio') {
+                            var newAudioExtension = downloadResponse.localPath.replace(/\.[^.]+$/, `.${options.audioExtension}`)
+                            var newAudioFilename = downloadResponse.videoName.replace(/\.[^.]+$/, `.${options.audioExtension}`)
+                            console.log(newAudioExtension)
+                            await fs.rename(downloadResponse.localPath, newAudioExtension)
+                            downloadResponse.localPath = newAudioExtension
+                            downloadResponse.videoName = newAudioFilename
+                        }
+
+                        console.log('Finished processing');
+                        resolve()
+                    })
+                    video.on('error', async function (err) {
+                        console.log(err)
+                        return reject(downloadResponse)
+                    })
+
+                    // Begin processing file
+                    if (!options.audioOnly || fileType == 'video') { // If the user wants a video file back or if the downloaded file is detected as a video     
+                        console.log("TRYING VIDEO")
+                        // Mute the video ?
+                        if (!options.videoUnmuted) {
+                            video.noAudio();
+                        }
+
+                        video
+                            .audioCodec(options.audioCodec.trim())
+                            .videoCodec(options.preferredCodec.trim())
+                            .format(options.videoExtension.trim())
+                            .size(`${Number(options.height)}x?`)
+                    } else { // If the user wants an audio file back
+                        console.log("TRYING AUDIO")
+                        video
+                            //.inputFormat('mp3')
+                            .audioCodec(options.audioCodec.trim())
+                            .outputFormat('mp4')
+                            .noVideo()
+                    }
+
+                    // Save the video
+                    video.save(temp_ffmpeg_data)
+                } catch (ex) {
+                    console.log(ex)
+                    return reject(downloadResponse)
+                }
+            })
+        }
+
+        // Execute processing function
+        await process()
+
+        return downloadResponse;
+    } catch (ex) {
+        console.log(ex)
+        return ex;
+    }
+}
+
+module.exports = { dlpDownload }

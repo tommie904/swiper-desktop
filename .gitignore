@@ -1,0 +1,6 @@
+.env
+*.secret
+.secrets/
+swiper-backend/lib/yt-dlp/ffmpeg.exe
+swiper-backend/lib/yt-dlp/ffplay.exe
+swiper-backend/lib/yt-dlp/ffprobe.exe
