@@ -65,6 +65,15 @@ const dlpDownload = async (tokenId, url, outputPath, options = { height: 1080, p
             localPath: null,
             videoName: null,
             outputDirectory: output_dir,
+            fileInfo: {
+                mediaTitle: `${tokenId}`,
+                mediaLength: null,
+                fileFormat: null,
+                fileCodec: null,
+                fileType: null,
+                fileSize: null,
+                fileHeight: null,
+            }
         }
 
         // Options
@@ -103,11 +112,25 @@ const dlpDownload = async (tokenId, url, outputPath, options = { height: 1080, p
                     // FFMPEG video object
                     var video = ffmpeg(downloadResponse.localPath)
                     var fileType = null
+                    var actualHeight = null
 
                     // FFProbe the file and feed back key information about the file
                     video.ffprobe(function (err, data) {
-                        var codecType = data.streams[0].codec_type
+                        // Populate needed data for processing
+                        var stream = data.streams[0]
+                        var codecType = stream.codec_type
+                        var height = stream.height
                         fileType = codecType
+                        actualHeight = height
+                        console.log(stream)
+
+                        // Populate data for the response
+                        var codecName = stream.codec_name
+                        var duration = !isNaN(stream.duration) ?? stream.duration ? stream.tags.DURATION : -1
+                        downloadResponse.fileInfo.fileCodec = codecName
+                        downloadResponse.fileInfo.mediaLength = duration
+                        downloadResponse.fileInfo.fileType = codecType
+                        downloadResponse.fileInfo.fileHeight = height
                     });
 
                     // FFMPEG events
@@ -115,9 +138,15 @@ const dlpDownload = async (tokenId, url, outputPath, options = { height: 1080, p
                         console.log('Processing: ' + (Number(progress.percent) || 0) + '%');
                     })
                     video.on('end', async function () {
+                        var fileData = fs_nopromises.createReadStream(temp_ffmpeg_data)
                         await fs.truncate(downloadResponse.localPath, 0);
-                        await fs.writeFile(downloadResponse.localPath, fs_nopromises.createReadStream(temp_ffmpeg_data));
+                        await fs.writeFile(downloadResponse.localPath, fileData);
                         await fs.unlink(temp_ffmpeg_data)
+
+                        // Populate misc file info
+                        fs_nopromises.stat(downloadResponse.localPath, (error, fileStats) => {
+                            downloadResponse.fileInfo.fileSize = fileStats.size;
+                        });
 
                         // Change extensions
                         if (options.audioOnly || fileType == 'audio') {
@@ -162,13 +191,20 @@ const dlpDownload = async (tokenId, url, outputPath, options = { height: 1080, p
                             video.noAudio();
                         }
 
+                        // Re-encode the video to the requested formats
                         video
                             .audioCodec(options.audioCodec.trim())
                             .videoCodec(options.preferredCodec.trim())
-                            .size(`${Number(options.height)}x?`)
                             .format(options.videoExtension.trim())
+
+                        // Compress the video if the requested height is smaller than the actual video height
+                        if(options.height < actualHeight){
+                            video.size(`${Number(options.height)}x?`)
+                        }
                     } else { // If the user wants an audio file back
                         console.log("TRYING AUDIO")
+
+                        // Re-encode the audio to the requested formats
                         video
                             //.inputFormat('mp3')
                             .audioCodec(options.audioCodec.trim())

@@ -16,6 +16,14 @@ const statusSchema = new Schema({
     downloadURL: String, // generated download URL
     expired: Boolean, // expired flag
     status: String, // status text
+    thumbnailUrl: String, // thumbnail URL
+    mediaTitle: String, // title of the video
+    uploadDate: Date, // the uplaod date
+    mediaLength: Number, // the length of the file
+    fileSize: Number, // the size of the file
+    fileCodec: String,
+    fileFormat: String, // the file format (ex. MP3, WAV, MP4) etc
+    fileType: String, // file type (audio / video)
 });
 
 const statsSchema = new Schema({

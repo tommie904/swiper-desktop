@@ -118,9 +118,19 @@ router.post('/processing/process', async (req, res) => {
                             console.log('File uploaded successfully!')
                             await fs_promise.unlink(downloadResponse.localPath)
 
-                            // Update with signed url and status
+                            // [ PROCERSSING COMPLETED ] Update with signed url and status 
                             presignedUrl = await getSignedUrl(s3Client, getCommand, { expiresIn: SIGNED_URL_EXPIRATION_SECONDS });
-                            await processingEntry.updateOne({ status: ProcessingPhrases.COMPLETED, downloadURL: presignedUrl })
+                            await processingEntry.updateOne({ 
+                                status: ProcessingPhrases.COMPLETED, 
+                                downloadURL: presignedUrl,
+                                thumbnailUrl: '',
+                                mediaTitle: downloadResponse?.fileInfo?.mediaTitle,
+                                uploadDate: null, 
+                                mediaLength: Number(downloadResponse?.fileInfo?.mediaLength), 
+                                fileSize: Number(downloadResponse?.fileInfo?.fileSize), 
+                                fileCodec: downloadResponse?.fileInfo?.fileCodec,
+                                fileType: downloadResponse?.fileInfo?.fileType,
+                            })
                         } else {
                             // Expire the entry and put a failed status
                             await processingEntry.updateOne({ status: ProcessingPhrases.FAILED, expired: true })

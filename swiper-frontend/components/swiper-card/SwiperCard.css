@@ -9,6 +9,6 @@
 
 #swiper-card {
     min-width: 28rem;
-    min-height: 20rem;
+    min-height: 10rem;
     transition: all 1s;
 }
