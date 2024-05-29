@@ -80,6 +80,7 @@ const dlpDownload = async (tokenId, url, outputPath, options = { height: 1080, p
         //command.push('--list-formats')
         command.push(`--ffmpeg-location "${FFMPEG_LOCATION}"`)
         command.push('--ignore-errors')
+        command.push('--no-playlist')
         //command.push(`-f "best[height<=${options.height}]+bestaudio/best[height>=${options.height}]+bestaudio"`); // Get the closest resolution, wheather it's greater than or less than our desired height, it'll be resized with FFMPEG later
         //command.push('-f bestvideo*+bestaudio/best')
         command.push(`-o "${path.join(output_dir, options.titleFormat).replace(/\\$/g, '')}"`); // Output formatting
@@ -109,7 +110,7 @@ const dlpDownload = async (tokenId, url, outputPath, options = { height: 1080, p
                         fileType = codecType
                     });
 
-                    // Global events
+                    // FFMPEG events
                     video.on('progress', function (progress) {
                         console.log('Processing: ' + (Number(progress.percent) || 0) + '%');
                     })
@@ -118,14 +119,31 @@ const dlpDownload = async (tokenId, url, outputPath, options = { height: 1080, p
                         await fs.writeFile(downloadResponse.localPath, fs_nopromises.createReadStream(temp_ffmpeg_data));
                         await fs.unlink(temp_ffmpeg_data)
 
-                        // Change extension for audio files only
+                        // Change extensions
                         if (options.audioOnly || fileType == 'audio') {
-                            var newAudioExtension = downloadResponse.localPath.replace(/\.[^.]+$/, `.${options.audioExtension}`)
-                            var newAudioFilename = downloadResponse.videoName.replace(/\.[^.]+$/, `.${options.audioExtension}`)
-                            console.log(newAudioExtension)
+                            // Create a path with new extensions
+                            var requestedExtension = options.audioExtension.trim()
+                            var newAudioExtension = downloadResponse.localPath.replace(/\.[^.]+$/, `.${requestedExtension}`)
+                            var newAudioFilename = downloadResponse.videoName.replace(/\.[^.]+$/, `.${requestedExtension}`)
+
+                            // Rename with new extension
                             await fs.rename(downloadResponse.localPath, newAudioExtension)
+
+                            // Update downloadResponse objects
                             downloadResponse.localPath = newAudioExtension
                             downloadResponse.videoName = newAudioFilename
+                        } else {
+                            // Create a path with new extensions
+                            var requestedExtension = options.videoExtension.trim()
+                            var newVideoExtension = downloadResponse.localPath.replace(/\.[^.]+$/, `.${requestedExtension}`)
+                            var newVideoFilename = downloadResponse.videoName.replace(/\.[^.]+$/, `.${requestedExtension}`)
+
+                            // Rename with new extension
+                            await fs.rename(downloadResponse.localPath, newVideoExtension)
+
+                            // Update downloadResponse objects
+                            downloadResponse.localPath = newVideoExtension
+                            downloadResponse.videoName = newVideoFilename
                         }
 
                         console.log('Finished processing');
@@ -147,8 +165,8 @@ const dlpDownload = async (tokenId, url, outputPath, options = { height: 1080, p
                         video
                             .audioCodec(options.audioCodec.trim())
                             .videoCodec(options.preferredCodec.trim())
-                            .format(options.videoExtension.trim())
                             .size(`${Number(options.height)}x?`)
+                            .format(options.videoExtension.trim())
                     } else { // If the user wants an audio file back
                         console.log("TRYING AUDIO")
                         video
