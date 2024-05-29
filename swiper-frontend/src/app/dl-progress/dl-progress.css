@@ -1,0 +1,22 @@
+#dl-url-snippet {
+    position: absolute;
+    display: flex;
+    bottom: var(--padding);
+    left: var(--padding);
+    right: var(--padding);
+    width: auto;
+}
+
+#manual-dl-button {
+    width: 100%;
+    height: auto;
+}
+
+#snippet-container {
+    min-width: 34rem;
+}
+
+#dl-body {
+    width: 100%;
+    height: 100%;
+}
