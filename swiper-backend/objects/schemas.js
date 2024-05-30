@@ -24,6 +24,7 @@ const statusSchema = new Schema({
     fileCodec: String,
     fileFormat: String, // the file format (ex. MP3, WAV, MP4) etc
     fileType: String, // file type (audio / video)
+    fileName: String, // file name
 });
 
 const statsSchema = new Schema({

@@ -2,11 +2,13 @@
 
 import './dl-progress.css'
 import '../globals.css'
-import { Tabs, Tab, Snippet, Button, Tooltip, Accordion, AccordionItem } from '@nextui-org/react';
+import { Tabs, Tab, Snippet, Button, Tooltip, Accordion, AccordionItem, Spinner } from '@nextui-org/react';
 import SwiperCard from '../../../components/swiper-card/SwiperCard';
 import useSWR from 'swr'
 import { FETCHER, resolveProcessStatusRequest } from '../api-endpoints';
 import { Link } from '@nextui-org/react';
+import {filesize} from "filesize";
+import humanizeDuration from 'humanize-duration';
 
 const DLProgressPage = ({ tokenId = 'fc14c90f-5005-49fd-946c-048ae6bc84a7' }) => {
     // Data fetching
@@ -22,17 +24,19 @@ const DLProgressPage = ({ tokenId = 'fc14c90f-5005-49fd-946c-048ae6bc84a7' }) =>
                         ]} variant='shadow' showDivider={false} selectionMode='multiple' isCompact isDisabled={!data?.message?.downloadURL}>
                         <AccordionItem key="metadata" aria-label="Metadata" title={"Metadata"}>
                             <div id='dl-subtext-container'>
-                                <p>Length: {data?.message?.uploadDate || 'N/A'}</p>
+                                <p>File name: {data?.message?.fileName || 'N/A'}</p>
+                                <p>Upload date: {data?.message?.uploadDate || 'N/A'}</p>
+                                <p>Thumbnail: {data?.message?.thumbnailUrl || 'N/A'}</p>
                             </div>
                         </AccordionItem>
 
                         <AccordionItem key="file-info" aria-label="File Information" title={"File Information"}>
                             <div id='dl-subtext-container'>
-                                <p>Format: {data?.message?.fileFormat || 'N/A'}</p>
-                                <p>Codec: {data?.message?.fileCodec || 'N/A'}</p>
-                                <p>File size: {data?.message?.fileSize || 'N/A'}</p>
-                                <p>File type: {data?.message?.fileType || 'N/A'}</p>
-                                <p>Length: {data?.message?.mediaLength || 'N/A'}</p>
+                                <p>Format: {String(data?.message?.fileFormat).toUpperCase()|| 'N/A'}</p>
+                                <p>Codec: {String(data?.message?.fileCodec).toUpperCase() || 'N/A'}</p>
+                                <p>File size: {filesize(data?.message?.fileSize || 0) || 'N/A'}</p>
+                                <p>File type: {String(data?.message?.fileType).toUpperCase() || 'N/A'}</p>
+                                <p>Length: {humanizeDuration(data?.message?.mediaLength) || 'N/A'}</p>
                             </div>
                         </AccordionItem>
                     </Accordion>
@@ -40,7 +44,7 @@ const DLProgressPage = ({ tokenId = 'fc14c90f-5005-49fd-946c-048ae6bc84a7' }) =>
                 <div id='dl-url-snippet' className='flex gap-2'>
                     <Snippet id='snippet-container' className='overflow-hidden' variant='flat'>
                         <div style={{ paddingRight: '2px', display: 'inline-block' }}>
-                            {data?.message?.downloadURL || '[Not avaliable yet]'}
+                            {data?.message?.downloadURL || <Spinner className='m-2 flex align-middle' size='sm' color='white'></Spinner>}
                         </div>
                     </Snippet>
                     <Tooltip content='Download manually'>

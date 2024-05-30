@@ -126,10 +126,12 @@ router.post('/processing/process', async (req, res) => {
                                 thumbnailUrl: '',
                                 mediaTitle: downloadResponse?.fileInfo?.mediaTitle,
                                 uploadDate: null, 
-                                mediaLength: Number(downloadResponse?.fileInfo?.mediaLength), 
-                                fileSize: Number(downloadResponse?.fileInfo?.fileSize), 
+                                mediaLength: Number(downloadResponse?.fileInfo?.mediaLength || 0), 
+                                fileSize: Number(downloadResponse?.fileInfo?.fileSize || 0), 
                                 fileCodec: downloadResponse?.fileInfo?.fileCodec,
                                 fileType: downloadResponse?.fileInfo?.fileType,
+                                fileName: downloadResponse?.videoName,
+                                fileFormat: downloadResponse?.fileInfo?.fileFormat,
                             })
                         } else {
                             // Expire the entry and put a failed status

@@ -111,42 +111,51 @@ const dlpDownload = async (tokenId, url, outputPath, options = { height: 1080, p
                 try {
                     // FFMPEG video object
                     var video = ffmpeg(downloadResponse.localPath)
+                    var temp_video = ffmpeg(temp_ffmpeg_data)
                     var fileType = null
                     var actualHeight = null
 
-                    // FFProbe the file and feed back key information about the file
-                    video.ffprobe(function (err, data) {
-                        // Populate needed data for processing
-                        var stream = data.streams[0]
-                        var codecType = stream.codec_type
-                        var height = stream.height
-                        fileType = codecType
-                        actualHeight = height
-                        console.log(stream)
+                    // Begin processing file
+                    if (!options.audioOnly || fileType == 'video') { // If the user wants a video file back or if the downloaded file is detected as a video     
+                        console.log("TRYING VIDEO")
+                        // Mute the video ?
+                        if (!options.videoUnmuted) {
+                            video.noAudio();
+                        }
 
-                        // Populate data for the response
-                        var codecName = stream.codec_name
-                        var duration = !isNaN(stream.duration) ?? stream.duration ? stream.tags.DURATION : -1
-                        downloadResponse.fileInfo.fileCodec = codecName
-                        downloadResponse.fileInfo.mediaLength = duration
-                        downloadResponse.fileInfo.fileType = codecType
-                        downloadResponse.fileInfo.fileHeight = height
-                    });
+                        // Re-encode the video to the requested formats
+                        video
+                            .audioCodec(options.audioCodec.trim())
+                            .videoCodec(options.preferredCodec.trim())
+                            .format(options.videoExtension.trim())
+
+                        // Compress the video if the requested height is smaller than the actual video height
+                        if (options.height < actualHeight) {
+                            video.size(`${Number(options.height)}x?`)
+                        }
+                    } else { // If the user wants an audio file back
+                        console.log("TRYING AUDIO")
+
+                        // Re-encode the audio to the requested formats
+                        video
+                            //.inputFormat('mp3')
+                            .audioCodec(options.audioCodec.trim())
+                            .outputFormat('mp4')
+                            .noVideo()
+                    }
+
+                    // Save the video
+                    video.save(temp_ffmpeg_data)
 
                     // FFMPEG events
                     video.on('progress', function (progress) {
                         console.log('Processing: ' + (Number(progress.percent) || 0) + '%');
                     })
+
                     video.on('end', async function () {
                         var fileData = fs_nopromises.createReadStream(temp_ffmpeg_data)
                         await fs.truncate(downloadResponse.localPath, 0);
                         await fs.writeFile(downloadResponse.localPath, fileData);
-                        await fs.unlink(temp_ffmpeg_data)
-
-                        // Populate misc file info
-                        fs_nopromises.stat(downloadResponse.localPath, (error, fileStats) => {
-                            downloadResponse.fileInfo.fileSize = fileStats.size;
-                        });
 
                         // Change extensions
                         if (options.audioOnly || fileType == 'audio') {
@@ -175,45 +184,51 @@ const dlpDownload = async (tokenId, url, outputPath, options = { height: 1080, p
                             downloadResponse.videoName = newVideoFilename
                         }
 
+                        // Populate misc file info
+                        fs_nopromises.stat(downloadResponse.localPath, (error, fileStats) => {
+                            downloadResponse.fileInfo.fileSize = fileStats.size;
+                        });
+                        var format = path.extname(downloadResponse.localPath).replace('.', '')
+                        downloadResponse.fileInfo.fileFormat = format
+
+                        // FFProbe the file and feed back key information about the file
+                        var new_video = ffmpeg(downloadResponse.localPath) // Get updated information of video based on the new path
+                        new_video.ffprobe(function (err, data) {
+                            console.log(data)
+                            // Verfiy data exists
+                            if (!data) {
+                                console.log(err)
+                                return
+                            }
+
+                            // Populate needed data for processing
+                            var stream = data.streams[0]
+                            var codecType = stream.codec_type
+                            var height = stream.height
+                            fileType = codecType
+                            actualHeight = height
+                            console.log(stream)
+
+                            // Populate data for the response
+                            var codecName = stream.codec_long_name
+                            var duration = !isNaN(stream.duration) ?? stream.duration ? stream.tags.DURATION : -1
+                            downloadResponse.fileInfo.fileCodec = codecName
+                            downloadResponse.fileInfo.mediaLength = duration
+                            downloadResponse.fileInfo.fileType = codecType
+                            downloadResponse.fileInfo.fileHeight = height
+                        });
+
+                        // Delete the temp file
+                        await fs.unlink(temp_ffmpeg_data)
+
                         console.log('Finished processing');
                         resolve()
                     })
+
                     video.on('error', async function (err) {
                         console.log(err)
                         return reject(downloadResponse)
                     })
-
-                    // Begin processing file
-                    if (!options.audioOnly || fileType == 'video') { // If the user wants a video file back or if the downloaded file is detected as a video     
-                        console.log("TRYING VIDEO")
-                        // Mute the video ?
-                        if (!options.videoUnmuted) {
-                            video.noAudio();
-                        }
-
-                        // Re-encode the video to the requested formats
-                        video
-                            .audioCodec(options.audioCodec.trim())
-                            .videoCodec(options.preferredCodec.trim())
-                            .format(options.videoExtension.trim())
-
-                        // Compress the video if the requested height is smaller than the actual video height
-                        if(options.height < actualHeight){
-                            video.size(`${Number(options.height)}x?`)
-                        }
-                    } else { // If the user wants an audio file back
-                        console.log("TRYING AUDIO")
-
-                        // Re-encode the audio to the requested formats
-                        video
-                            //.inputFormat('mp3')
-                            .audioCodec(options.audioCodec.trim())
-                            .outputFormat('mp4')
-                            .noVideo()
-                    }
-
-                    // Save the video
-                    video.save(temp_ffmpeg_data)
                 } catch (ex) {
                     console.log(ex)
                     return reject(downloadResponse)
