@@ -5,3 +5,4 @@ swiper-backend/lib/yt-dlp/ffmpeg.exe
 swiper-backend/lib/yt-dlp/ffplay.exe
 swiper-backend/lib/yt-dlp/ffprobe.exe
 next-swc.win32-x64-msvc.node
+swiper-downloader/swiper-backend/.bin/*

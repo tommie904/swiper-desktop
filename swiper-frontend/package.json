@@ -15,10 +15,12 @@
     "humanize-duration": "^3.32.1",
     "next": "14.2.3",
     "next-themes": "^0.3.0",
+    "nuqs": "^1.17.4",
     "react": "^18",
     "react-dom": "^18",
     "swr": "^2.2.5",
     "three": "^0.164.1",
+    "use-query-params": "^2.2.1",
     "vanta": "^0.5.24"
   },
   "devDependencies": {

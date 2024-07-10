@@ -7,12 +7,30 @@ import SwiperCard from '../../../components/swiper-card/SwiperCard';
 import useSWR from 'swr'
 import { FETCHER, resolveProcessStatusRequest } from '../api-endpoints';
 import { Link } from '@nextui-org/react';
-import {filesize} from "filesize";
+import { filesize } from "filesize";
 import humanizeDuration from 'humanize-duration';
+import { useEffect } from 'react';
 
 const DLProgressPage = ({ tokenId = 'fc14c90f-5005-49fd-946c-048ae6bc84a7' }) => {
     // Data fetching
     const { data, error, isLoading } = useSWR(resolveProcessStatusRequest(tokenId), FETCHER, { refreshInterval: 1000 })
+
+    // Download function
+    const downloadURI = (uri) => {
+        if (uri) {
+            var link = document.createElement("a");
+            link.href = uri;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            link.remove()
+        }
+    }
+
+    // Automatic downloading feature
+    useEffect(() => {
+        downloadURI(data?.message?.downloadURL)
+    }, [data?.message?.downloadURL])
 
     return (
         <SwiperCard style={{ width: '48rem' }} title={data?.message?.mediaTitle || 'Your request is being processed'} subtext={data?.message?.status}>
@@ -32,7 +50,7 @@ const DLProgressPage = ({ tokenId = 'fc14c90f-5005-49fd-946c-048ae6bc84a7' }) =>
 
                         <AccordionItem key="file-info" aria-label="File Information" title={"File Information"}>
                             <div id='dl-subtext-container'>
-                                <p>Format: {String(data?.message?.fileFormat).toUpperCase()|| 'N/A'}</p>
+                                <p>Format: {String(data?.message?.fileFormat).toUpperCase() || 'N/A'}</p>
                                 <p>Codec: {String(data?.message?.fileCodec).toUpperCase() || 'N/A'}</p>
                                 <p>File size: {filesize(data?.message?.fileSize || 0) || 'N/A'}</p>
                                 <p>File type: {String(data?.message?.fileType).toUpperCase() || 'N/A'}</p>

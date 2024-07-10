@@ -10,7 +10,8 @@ const defaultSettings = {
     audioCodec: 'opus',
     audioExtension: 'mp3',
     audioOnly: false,
-    audioQuality: 0
+    audioQuality: 0,
+    disablePostProcessing: false
 }
 
 export async function verifyExistance() {

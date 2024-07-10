@@ -41,8 +41,12 @@ async function executeYTDLP(args) {
 }
 
 // TODO : videoFormat will be an object with codec and extension name for the values
-const dlpDownload = async (tokenId, url, outputPath, options = { height: 1080, preferredCodec: 'libx264', audioCodec: 'opus', videoUnmuted: true, embedMetadata: true, titleFormat: YTDLPTitleFormats.NORMAL, videoExtension: 'mp4', audioExtension: 'mp3', audioOnly: false, audioQuality: 0 }) => {
+const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080, preferredCodec: 'libx264', audioCodec: 'opus', videoUnmuted: true, embedMetadata: true, titleFormat: YTDLPTitleFormats.NORMAL, videoExtension: 'mp4', audioExtension: 'mp3', audioOnly: false, audioQuality: 0, disablePostProcessing: false }*/) => {
     try {
+        // Check if options is avaliable
+        if (!options)
+            return
+
         // Validate
         if (!outputPath)
             outputPath = 'C:\\Users\\Jay\\source\\repos\\portfolio-projects\\swiper-downloader\\swiper-backend\\.bin'
@@ -102,50 +106,55 @@ const dlpDownload = async (tokenId, url, outputPath, options = { height: 1080, p
         // Return the video file path
         var files = await fs.readdir(output_dir);
         if (files.length > 0)
-            downloadResponse.localPath = path.join(output_dir, files[0]),
-                downloadResponse.videoName = files[0]
+            downloadResponse.localPath = path.join(output_dir, files[0])
+        downloadResponse.videoName = files[0]
 
         // Use FFMPEG to re-encode file (if needed)
         const process = async () => {
             return new Promise((resolve, reject) => {
                 try {
-                    // FFMPEG video object
-                    var video = ffmpeg(downloadResponse.localPath)
-                    var temp_video = ffmpeg(temp_ffmpeg_data)
-                    var fileType = null
-                    var actualHeight = null
-
                     // Begin processing file
-                    if (!options.audioOnly || fileType == 'video') { // If the user wants a video file back or if the downloaded file is detected as a video     
-                        console.log("TRYING VIDEO")
-                        // Mute the video ?
-                        if (!options.videoUnmuted) {
-                            video.noAudio();
+                    if (!options.disablePostProcessing) {
+                        // FFMPEG video object
+                        var video = ffmpeg(downloadResponse.localPath)
+                        var fileType = null
+                        var actualHeight = null
+
+                        if (!options.audioOnly || fileType == 'video') { // If the user wants a video file back or if the downloaded file is detected as a video     
+                            console.log("TRYING VIDEO")
+
+                            // Re-encode the video to the requested formats
+
+                            // Mute the video ?
+                            if (!options.videoUnmuted) {
+                                video.noAudio();
+                            }
+
+                            video
+                                .audioCodec(options.audioCodec.trim())
+                                .videoCodec(options.preferredCodec.trim())
+                                .format(options.videoExtension.trim())
+
+                            // Compress the video if the requested height is smaller than the actual video height
+                            if (options.height < actualHeight) {
+                                video.size(`${Number(options.height)}x?`)
+                            }
+                        } else if(options.audioOnly || fileType == 'audio') { // If the user wants an audio file back
+                            console.log("TRYING AUDIO")
+
+                            // Re-encode the audio to the requested formats
+                            video
+                                //.inputFormat('mp3')
+                                .audioCodec(options.audioCodec.trim())
+                                .outputFormat('mp4')
+                                .noVideo()
                         }
 
-                        // Re-encode the video to the requested formats
-                        video
-                            .audioCodec(options.audioCodec.trim())
-                            .videoCodec(options.preferredCodec.trim())
-                            .format(options.videoExtension.trim())
-
-                        // Compress the video if the requested height is smaller than the actual video height
-                        if (options.height < actualHeight) {
-                            video.size(`${Number(options.height)}x?`)
-                        }
-                    } else { // If the user wants an audio file back
-                        console.log("TRYING AUDIO")
-
-                        // Re-encode the audio to the requested formats
-                        video
-                            //.inputFormat('mp3')
-                            .audioCodec(options.audioCodec.trim())
-                            .outputFormat('mp4')
-                            .noVideo()
+                        // Save the video
+                        video.save(temp_ffmpeg_data)
+                    }else{
+                        resolve()
                     }
-
-                    // Save the video
-                    video.save(temp_ffmpeg_data)
 
                     // FFMPEG events
                     video.on('progress', function (progress) {
@@ -158,68 +167,33 @@ const dlpDownload = async (tokenId, url, outputPath, options = { height: 1080, p
                         await fs.writeFile(downloadResponse.localPath, fileData);
 
                         // Change extensions
-                        if (options.audioOnly || fileType == 'audio') {
-                            // Create a path with new extensions
-                            var requestedExtension = options.audioExtension.trim()
-                            var newAudioExtension = downloadResponse.localPath.replace(/\.[^.]+$/, `.${requestedExtension}`)
-                            var newAudioFilename = downloadResponse.videoName.replace(/\.[^.]+$/, `.${requestedExtension}`)
+                        if (!options.disablePostProcessing) {
+                            if (options.audioOnly || fileType == 'audio') {
+                                // Create a path with new extensions
+                                var requestedExtension = options.audioExtension.trim()
+                                var newAudioExtension = downloadResponse.localPath.replace(/\.[^.]+$/, `.${requestedExtension}`)
+                                var newAudioFilename = downloadResponse.videoName.replace(/\.[^.]+$/, `.${requestedExtension}`)
 
-                            // Rename with new extension
-                            await fs.rename(downloadResponse.localPath, newAudioExtension)
+                                // Rename with new extension
+                                await fs.rename(downloadResponse.localPath, newAudioExtension)
 
-                            // Update downloadResponse objects
-                            downloadResponse.localPath = newAudioExtension
-                            downloadResponse.videoName = newAudioFilename
-                        } else {
-                            // Create a path with new extensions
-                            var requestedExtension = options.videoExtension.trim()
-                            var newVideoExtension = downloadResponse.localPath.replace(/\.[^.]+$/, `.${requestedExtension}`)
-                            var newVideoFilename = downloadResponse.videoName.replace(/\.[^.]+$/, `.${requestedExtension}`)
+                                // Update downloadResponse objects
+                                downloadResponse.localPath = newAudioExtension
+                                downloadResponse.videoName = newAudioFilename
+                            } else {
+                                // Create a path with new extensions
+                                var requestedExtension = options.videoExtension.trim()
+                                var newVideoExtension = downloadResponse.localPath.replace(/\.[^.]+$/, `.${requestedExtension}`)
+                                var newVideoFilename = downloadResponse.videoName.replace(/\.[^.]+$/, `.${requestedExtension}`)
 
-                            // Rename with new extension
-                            await fs.rename(downloadResponse.localPath, newVideoExtension)
+                                // Rename with new extension
+                                await fs.rename(downloadResponse.localPath, newVideoExtension)
 
-                            // Update downloadResponse objects
-                            downloadResponse.localPath = newVideoExtension
-                            downloadResponse.videoName = newVideoFilename
-                        }
-
-                        // Populate misc file info
-                        fs_nopromises.stat(downloadResponse.localPath, (error, fileStats) => {
-                            downloadResponse.fileInfo.fileSize = fileStats.size;
-                        });
-                        var format = path.extname(downloadResponse.localPath).replace('.', '')
-                        downloadResponse.fileInfo.fileFormat = format
-
-                        // FFProbe the file and feed back key information about the file
-                        var new_video = ffmpeg(downloadResponse.localPath) // Get updated information of video based on the new path
-                        new_video.ffprobe(function (err, data) {
-                            console.log(data)
-                            // Verfiy data exists
-                            if (!data) {
-                                console.log(err)
-                                return
+                                // Update downloadResponse objects
+                                downloadResponse.localPath = newVideoExtension
+                                downloadResponse.videoName = newVideoFilename
                             }
-
-                            // Populate needed data for processing
-                            var stream = data.streams[0]
-                            var codecType = stream.codec_type
-                            var height = stream.height
-                            fileType = codecType
-                            actualHeight = height
-                            console.log(stream)
-
-                            // Populate data for the response
-                            var codecName = stream.codec_long_name
-                            var duration = !isNaN(stream.duration) ?? stream.duration ? stream.tags.DURATION : -1
-                            downloadResponse.fileInfo.fileCodec = codecName
-                            downloadResponse.fileInfo.mediaLength = duration
-                            downloadResponse.fileInfo.fileType = codecType
-                            downloadResponse.fileInfo.fileHeight = height
-                        });
-
-                        // Delete the temp file
-                        await fs.unlink(temp_ffmpeg_data)
+                        }
 
                         console.log('Finished processing');
                         resolve()
@@ -239,6 +213,45 @@ const dlpDownload = async (tokenId, url, outputPath, options = { height: 1080, p
         // Execute processing function
         await process()
 
+        // Populate file info
+        fs_nopromises.stat(downloadResponse.localPath, (error, fileStats) => {
+            downloadResponse.fileInfo.fileSize = fileStats.size;
+        });
+        var format = path.extname(downloadResponse.localPath).replace('.', '')
+        downloadResponse.fileInfo.fileFormat = format
+
+        // Get updated information of video based on the new path
+        var new_video = ffmpeg(downloadResponse.localPath)
+
+        // FFProbe the file and feed back key information about the file
+        new_video.ffprobe(function (err, data) {
+            console.log(data)
+            // Verfiy data exists
+            if (!data) {
+                console.log(err)
+                return
+            }
+
+            // Populate needed data for processing
+            var stream = data.streams[0]
+            var codecType = stream.codec_type
+            var height = stream.height
+            fileType = codecType
+            actualHeight = height
+
+            // Populate data for the response
+            var codecName = stream.codec_long_name
+            var duration = !isNaN(stream.duration) ?? stream.duration ? stream.tags.DURATION : -1
+            downloadResponse.fileInfo.fileCodec = codecName
+            downloadResponse.fileInfo.mediaLength = duration
+            downloadResponse.fileInfo.fileType = codecType
+            downloadResponse.fileInfo.fileHeight = height
+        });
+
+        // Delete the temp file
+        await fs.unlink(temp_ffmpeg_data)
+
+        console.log(downloadResponse)
         return downloadResponse;
     } catch (ex) {
         console.log(ex)

@@ -6,6 +6,7 @@ import { ThemeProvider as NextThemesProvider } from "next-themes";
 import { useState, useEffect, useRef } from 'react'
 import SwiperNavbar from "../../components/navbar/Navbar";
 import { modifySettings, verifyExistance } from "./options-handler";
+import { QueryParamProvider } from 'use-query-params';
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -23,10 +24,12 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <NextUIProvider>
         <NextThemesProvider attribute="class" defaultTheme="dark">
-          <body className={inter.className}>
-            <SwiperNavbar></SwiperNavbar>
-            {children}
-          </body>
+          <QueryParamProvider>
+            <body className={inter.className}>
+              <SwiperNavbar></SwiperNavbar>
+              {children}
+            </body>
+          </QueryParamProvider>
         </NextThemesProvider>
       </NextUIProvider>
     </html>

@@ -8,14 +8,21 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { STATIC_SWIPER_ENDLPOINTS } from '../api-endpoints';
 import DLProgressPage from '../dl-progress/page';
-import { getSettingsObject, modifySettings } from '../options-handler';
+import { getSettingsObject, getSettingsValue, modifySettings } from '../options-handler';
+import { useSearchParams } from 'next/navigation'
+import SwiperData from '../data.json'
+import { useQueryState } from 'nuqs'
 
 const DownloaderPage = () => {
     // States
     const [inputURL, setInputURL] = useState('https://youtube.com/')
+    const [isProcessingDisabled, setProcessingDisabled] = useState(getSettingsValue('disablePostProcessing'));
     const [faviconURL, setFaviconURL] = useState('')
     const [receipt, setReceipt] = useState('')
     const { isOpen: isProgressOpen, onOpen: onProgressOpen, onOpenChange } = useDisclosure();
+
+    // Params
+    const [tokenIdParam, settokenIdParam] = useQueryState(SwiperData['paramNames']['tokenId'])
 
     // Use the duckduckgo trick for fetching favicons and auto-resolve URL
     useEffect(() => {
@@ -57,19 +64,26 @@ const DownloaderPage = () => {
             .then(data => {
                 console.log(data)
                 setReceipt(data?.message)
+                settokenIdParam(data?.message?.tokenId)
                 onProgressOpen()
             });
+    }
+
+    // Paste from clipboard
+    const pasteFromBoard = () => {
+        navigator.clipboard.readText()
+        .then((content)=> (setInputURL(content)))
     }
 
     return (
         <main className="page-body">
             {/* Progress modal */}
-            <Modal backdrop='blur' isOpen={isProgressOpen} onOpenChange={onOpenChange} size='full'>
+            <Modal backdrop='blur' isOpen={tokenIdParam} onClose={() => { settokenIdParam('') }} onOpenChange={onOpenChange} size='full'>
                 <ModalContent className='bg-transparent'>
                     {(onClose) => (
                         <div>
                             <ModalBody>
-                                <DLProgressPage tokenId={receipt?.tokenId}>
+                                <DLProgressPage tokenId={tokenIdParam}>
 
                                 </DLProgressPage>
                             </ModalBody>
@@ -80,13 +94,23 @@ const DownloaderPage = () => {
 
             {/* Main body */}
             <SwiperCard title={'Swiper'} subtext={'Fetch media from your designated website'}>
-                <Input value={inputURL} onValueChange={setInputURL} labelPlacement="outside" description='Enter the URL to the media you want to download' startContent={
-                    <Image className='rounded-full' src={faviconURL} width={18} height={18}></Image>
-                }></Input>
+
+                <div className='flex flex-row'>
+                    <Input classNames={{
+                        inputWrapper: 'pr-0',
+                    }} value={inputURL} onValueChange={setInputURL} labelPlacement="outside" description='Enter the URL to the media you want to download'
+                        endContent={
+                            <Button variant='shadow' className=' bg-white/[.075] fg-white p-2' onPress={pasteFromBoard}>Paste</Button>
+                        }
+                        startContent={
+                            <Image className='rounded-full' src={faviconURL} width={18} height={18}></Image>
+                        }></Input>
+                </div>
+
 
                 <Divider className='my-4'></Divider>
 
-                <RadioGroup size='md' label="File type" defaultValue='dl-vid' onValueChange={(s) => {
+                <RadioGroup size='md' label="File type" defaultValue='dl-vid' isDisabled={isProcessingDisabled} onValueChange={(s) => {
                     var audioOnlyFlag = (s == 'dl-audio')
                     modifySettings('audioOnly', audioOnlyFlag)
                 }}>

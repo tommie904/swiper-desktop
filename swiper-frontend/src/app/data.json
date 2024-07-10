@@ -4,5 +4,8 @@
         "settings": "/settings",
         "serviceStatus": "/server-status",
         "about": "/about"
+    },
+    "paramNames": {
+        "tokenId": "TOKENID"
     }
 }

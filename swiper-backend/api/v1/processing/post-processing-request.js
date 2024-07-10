@@ -70,13 +70,18 @@ router.post('/processing/process', async (req, res) => {
             videoFormat: 'mp4',
             audioFormat: 'opus',
             audioOnly: false,
-            audioQuality: 0
+            audioQuality: 0,
+            disablePostProcessing: false
         }
 
         // Fetch and replace if avaliable
         if (downloadOptions != null || !isEmpty(downloadOptions))
             // Set to found settings
             options = downloadOptions
+
+        // Check if options is avaliable
+        if(!options)
+            return formatResponse(res, StatusCodes.BAD_REQUEST, "There's no options provided.")
 
         // Fix settings before starting operation
         options.titleFormat = TitleFormatMapping[options.titleFormat];
@@ -118,7 +123,7 @@ router.post('/processing/process', async (req, res) => {
                             console.log('File uploaded successfully!')
                             await fs_promise.unlink(downloadResponse.localPath)
 
-                            // [ PROCERSSING COMPLETED ] Update with signed url and status 
+                            // [ PROCESSING COMPLETED ] Update with signed url and status 
                             presignedUrl = await getSignedUrl(s3Client, getCommand, { expiresIn: SIGNED_URL_EXPIRATION_SECONDS });
                             await processingEntry.updateOne({ 
                                 status: ProcessingPhrases.COMPLETED, 
@@ -139,12 +144,14 @@ router.post('/processing/process', async (req, res) => {
                         }
                     })
                     .catch(async (ex) => {
-                        console.log(ex)
+                        console.error(ex)
                         await processingEntry.updateOne({ status: ProcessingPhrases.FAILED, expired: true })
+                        formatResponse(res, StatusCodes.INTERNAL_SERVER_ERROR, "There was an error with the processing request.")
                     })
             } catch (ex) {
-                console.log(ex)
+                console.error(ex)
                 await processingEntry.updateOne({ status: ProcessingPhrases.FAILED, expired: true })
+                formatResponse(res, StatusCodes.INTERNAL_SERVER_ERROR, "There was an error with the processing request.")
             }
         });
     } catch (ex) {
