@@ -144,9 +144,10 @@ router.post('/processing/process', async (req, res) => {
                         }
                     })
                     .catch(async (ex) => {
-                        console.error(ex)
+                        /*console.error(ex)
                         await processingEntry.updateOne({ status: ProcessingPhrases.FAILED, expired: true })
-                        formatResponse(res, StatusCodes.INTERNAL_SERVER_ERROR, "There was an error with the processing request.")
+                        formatResponse(res, StatusCodes.INTERNAL_SERVER_ERROR, "There was an error with the processing request.")*/
+                        throw new Error(ex)
                     })
             } catch (ex) {
                 console.error(ex)

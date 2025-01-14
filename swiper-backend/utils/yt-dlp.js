@@ -223,10 +223,9 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
         // Get updated information of video based on the new path
         var new_video = ffmpeg(downloadResponse.localPath)
 
-        // FFProbe the file and feed back key information about the file
+        // FFProbe the file and return key information about the file
         new_video.ffprobe(function (err, data) {
-            console.log(data)
-            // Verfiy data exists
+            // Verify data exists
             if (!data) {
                 console.log(err)
                 return

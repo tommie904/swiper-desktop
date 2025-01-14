@@ -100,7 +100,7 @@ const DownloaderPage = () => {
                         inputWrapper: 'pr-0',
                     }} value={inputURL} onValueChange={setInputURL} labelPlacement="outside" description='Enter the URL to the media you want to download'
                         endContent={
-                            <Button variant='shadow' className=' bg-white/[.075] fg-white p-2' onPress={pasteFromBoard}>Paste</Button>
+                            <Button variant='flat' className=' bg-white/[.075] fg-white p-2' onPress={pasteFromBoard}>Paste</Button>
                         }
                         startContent={
                             <Image className='rounded-full' src={faviconURL} width={18} height={18}></Image>
