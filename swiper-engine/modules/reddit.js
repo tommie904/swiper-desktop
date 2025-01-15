@@ -7,7 +7,7 @@ import { SwiperModule } from "../objects/module_object";
 let RedditModule = new SwiperModule()
 
 // Modify
-RedditModule.serviceName = "tiktok" // Service name
+RedditModule.serviceName = "reddit" // Service name
 RedditModule.serviceFavicon = ""; // Path to favicon
 RedditModule.moduleVersion = 1; // Module version number
 RedditModule.moduleDescription = ""; // Description of the module
