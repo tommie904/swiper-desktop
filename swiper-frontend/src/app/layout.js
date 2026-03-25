@@ -1,37 +1,23 @@
-'use client'
-import { Inter } from "next/font/google";
+import { Inter, IBM_Plex_Mono, Fira_Mono } from "next/font/google";
 import "./globals.css";
-import { Navbar, NavbarItem, NextUIProvider } from "@nextui-org/react";
-import { ThemeProvider as NextThemesProvider } from "next-themes";
-import { useState, useEffect, useRef } from 'react'
+import { Suspense } from 'react';
 import SwiperNavbar from "../../components/navbar/Navbar";
-import { modifySettings, verifyExistance } from "./options-handler";
-import { QueryParamProvider } from 'use-query-params';
+import { NuqsAdapter } from 'nuqs/adapters/next/app';
+import ClientInit from './client-init';
 
 const inter = Inter({ subsets: ["latin"] });
+const fira_mono = Fira_Mono({ weight: "400", subsets: ["latin"] });
 
 export default function RootLayout({ children }) {
-  // Verify existance of settings
-  useEffect(() => {
-    try {
-      verifyExistance()
-    } catch (ex) {
-      console.warn(ex)
-    }
-  }, []);
-
   return (
-    <html lang="en">
-      <NextUIProvider>
-        <NextThemesProvider attribute="class" defaultTheme="dark">
-          <QueryParamProvider>
-            <body className={inter.className}>
-              <SwiperNavbar></SwiperNavbar>
-              {children}
-            </body>
-          </QueryParamProvider>
-        </NextThemesProvider>
-      </NextUIProvider>
+    <html lang="en" className="dark">
+      <body className={fira_mono.className}>
+        <ClientInit />
+        <SwiperNavbar />
+        <Suspense>
+          <NuqsAdapter>{children}</NuqsAdapter>
+        </Suspense>
+      </body>
     </html>
   );
 }

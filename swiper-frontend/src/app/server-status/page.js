@@ -2,7 +2,6 @@
 
 import './server-status.css'
 import '../globals.css'
-import { Tabs, Tab } from '@nextui-org/react';
 import SwiperCard from '../../../components/swiper-card/SwiperCard';
 
 const ServerStatusPage = () => {

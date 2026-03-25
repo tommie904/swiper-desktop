@@ -1,6 +1,6 @@
 'use client'
 
-import { Tab, Tabs } from "@nextui-org/react";
+import { Tabs, TabList, Tab } from "@heroui/react";
 import './Navbar.css'
 import '../../src/app/globals.css'
 import SwiperData from '../../src/app/data.json'
@@ -12,11 +12,13 @@ const SwiperNavbar = () => {
     return (
         <div className="w-screen" id="swiper-navbar-parent">
             <div className="flex rounded-full justify-center swiper-card" id="swiper-navbar">
-                <Tabs variant="underlined" radius="full" disableCursorAnimation selectedKey={selected} onSelectionChange={setSelected}>
-                    <Tab title='Downloader' key={SwiperData['navEndpoints']['downloader']} href={SwiperData['navEndpoints']['downloader']}></Tab>
-                    <Tab title='Settings'  key={SwiperData['navEndpoints']['settings']} href={SwiperData['navEndpoints']['settings']}></Tab>
-                    <Tab title='Service Status'  key={SwiperData['navEndpoints']['serviceStatus']} href={SwiperData['navEndpoints']['serviceStatus']}></Tab>
-                    <Tab title='About'  key={SwiperData['navEndpoints']['about']} href={SwiperData['navEndpoints']['about']}></Tab>
+                <Tabs variant="primary" selectedKey={selected} onSelectionChange={setSelected}>
+                    <TabList className="py-2 bg-transparent">
+                        <Tab id={SwiperData.navEndpoints.downloader} href={SwiperData.navEndpoints.downloader}>Downloader</Tab>
+                        <Tab id={SwiperData.navEndpoints.settings} href={SwiperData.navEndpoints.settings}>Settings</Tab>
+                        <Tab id={SwiperData.navEndpoints.serviceStatus} href={SwiperData.navEndpoints.serviceStatus}>Status</Tab>
+                        <Tab id={SwiperData.navEndpoints.about} href={SwiperData.navEndpoints.about}>About</Tab>
+                    </TabList>
                 </Tabs>
             </div>
         </div>

@@ -1,6 +1,6 @@
 {
     "navEndpoints": {
-        "downloader": "/ui",
+        "downloader": "/",
         "settings": "/settings",
         "serviceStatus": "/server-status",
         "about": "/about"

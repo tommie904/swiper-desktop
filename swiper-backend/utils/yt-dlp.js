@@ -11,6 +11,7 @@ var ffmpeg = require('fluent-ffmpeg');
 // Environment variables
 require('dotenv').config()
 const FFMPEG_LOCATION = process.env.FFMPEG_LOCATION
+const YTDLP_LOCATION = process.env.YTDLP_LOCATION
 
 // exec() wrapper for await
 async function execAwait(cmd) {
@@ -30,7 +31,7 @@ async function execAwait(cmd) {
 }
 
 async function executeYTDLP(args) {
-    const execCode = await execAwait(`C:\\Users\\Jay\\source\\repos\\portfolio-projects\\swiper-downloader\\swiper-backend\\lib\\yt-dlp\\yt-dlp.exe ${args}`)
+    const execCode = await execAwait(`${YTDLP_LOCATION} ${args}`)
     return new Promise((resolve, reject) => {
         if (execCode > -1) {
             resolve();
@@ -49,7 +50,9 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
 
         // Validate
         if (!outputPath)
-            outputPath = 'C:\\Users\\Jay\\source\\repos\\portfolio-projects\\swiper-downloader\\swiper-backend\\.bin'
+            // outputPath = 'C:\\Users\\Jay\\source\\repos\\portfolio-projects\\swiper-downloader\\swiper-backend\\.bin'
+            outputPath = path.relative(process.cwd(), '../../.bin')
+            console.log("Output path: ", outputPath)
 
         if (!options.height)
             options.height = 1080
@@ -91,7 +94,7 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
         //command.push(!options.audioOnly || options.videoUnmuted ? `-f bestvideo+bestaudio/best` : '') // merge audio stream if video isnt set as mute and the option isnt audio only
         // command.push('-v')
         //command.push('--list-formats')
-        command.push(`--ffmpeg-location "${FFMPEG_LOCATION}"`)
+        command.push(FFMPEG_LOCATION ? `--ffmpeg-location "${FFMPEG_LOCATION}"` : "")
         command.push('--ignore-errors')
         command.push('--no-playlist')
         //command.push(`-f "best[height<=${options.height}]+bestaudio/best[height>=${options.height}]+bestaudio"`); // Get the closest resolution, wheather it's greater than or less than our desired height, it'll be resized with FFMPEG later

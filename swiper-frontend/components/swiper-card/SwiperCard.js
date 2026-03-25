@@ -1,4 +1,3 @@
-import { Divider } from '@nextui-org/react';
 import '../../src/app/globals.css'
 import './SwiperCard.css'
 

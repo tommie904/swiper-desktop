@@ -40,7 +40,7 @@ app.use(bodyParser.urlencoded({
 // Middleware which blocks requests when we're too busy
 app.use(function (req, res, next) {
     if (toobusy()) {
-        formatResponse(res, StatusCodes.TOO_MANY_REQUESTS, "I'm busy right now, sorry.")
+        formatResponse(res, StatusCodes.TOO_MANY_REQUESTS, "The server is too busy at the moment, please try again later.")
     } else {
         next();
     }

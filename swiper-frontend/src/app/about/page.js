@@ -1,20 +1,22 @@
 'use client'
 
-import { Button, ButtonGroup } from "@nextui-org/react";
+import { Button, ButtonGroup, Label, Separator } from "@heroui/react";
 import './about.css'
 import '../globals.css'
 import SwiperCard from "../../../components/swiper-card/SwiperCard";
 
 const AboutPage = () => {
     return (
-        <main className="page-body">
-            <SwiperCard title={'About'} subtext={'Learn more about swiper'}>
-            <ButtonGroup>
-                    <Button>YO</Button>
-                    <Button>YO</Button>
-                </ButtonGroup>
-            </SwiperCard>
-        </main>
+        <SwiperCard title={'About'} subtext={'Learn more about swiper'}>
+            <div className="flex flex-col gap-4">
+                <Button variant="ghost" className="swpr-div-style">Github (source)</Button>
+                <Separator></Separator>
+                <div className="flex flex-col gap-1">
+                    <Label>Made by Uzo</Label>
+                    <Label isDisabled>Version VERSION_NO</Label>
+                </div>
+            </div>
+        </SwiperCard>
     );
 }
 

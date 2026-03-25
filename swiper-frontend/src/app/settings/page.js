@@ -2,10 +2,9 @@
 
 import './settings.css'
 import '../globals.css'
-import { Tabs, Tab, Slider, Checkbox, Divider, Switch } from '@nextui-org/react';
-import { Select, SelectSection, SelectItem } from "@nextui-org/select";
+import { Tabs, TabList, Tab, TabPanel, Switch, Select, ListBox, ListBoxItem } from '@heroui/react';
 import SwiperCard from '../../../components/swiper-card/SwiperCard';
-import { getSettingsObject, getSettingsValue, modifySettings } from '../options-handler';
+import { getSettingsValue, modifySettings } from '../options-handler';
 import { useState } from 'react';
 
 const SettingsPage = () => {
@@ -60,120 +59,141 @@ const SettingsPage = () => {
     return (
         <main className="page-body">
             <SwiperCard title={'Settings'} subtext={'Configure the behavior of swiper'}>
-                <Tabs variant='underlined'>
-                    <Tab title='General'>
+                <Tabs variant='primary'>
+                    <TabList className='swpr-div-style'>
+                        <Tab id="general">General</Tab>
+                        <Tab id="video" isDisabled={isProcessingDisabled}>Video</Tab>
+                        <Tab id="audio" isDisabled={isProcessingDisabled}>Audio</Tab>
+                    </TabList>
+                    <TabPanel id="general">
                         <div className='flex gap-4 flex-col'>
                             <div className='flex gap-5 flex-col'>
                                 <p className='text-sm opacity-75'>Global options</p>
-                                {/* Embed metadata switch */}
-                                <Switch isSelected={useMetadata} onValueChange={(v) => {setUseMetadata(v); modifySettings('embedMetadata', v); }} radius='full'>Embed metadata</Switch>
-                                {/* Disable post processing switch */}
-                                <Switch isSelected={isProcessingDisabled} onValueChange={(v) => {setProcessingDisabled(v); modifySettings('disablePostProcessing', v); }} radius='full'>Disable post-processing (files are sent back faster)</Switch>
-                                {/* Resolution selector */}
+                                <Switch isSelected={useMetadata} onChange={(v) => {setUseMetadata(v); modifySettings('embedMetadata', v); }}>
+                                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                                    <Switch.Content>Embed metadata</Switch.Content>
+                                </Switch>
+                                <Switch isSelected={isProcessingDisabled} onChange={(v) => {setProcessingDisabled(v); modifySettings('disablePostProcessing', v); }}>
+                                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                                    <Switch.Content>Disable post-processing (files are sent back faster)</Switch.Content>
+                                </Switch>
+                                <p className='text-sm opacity-75'>File name format</p>
                                 <Select
-                                    variant='flat'
-                                    labelPlacement='outside'
                                     fullWidth
-                                    label="File name format"
-                                    placeholder="Select title format"
-                                    description='The format the file will be named in'
-                                    items={presets.title_formats}
-                                    defaultSelectedKeys={[getSettingsValue('titleFormat')]}
+                                    defaultSelectedKey={getSettingsValue('titleFormat')}
+                                    onSelectionChange={(key) => { modifySettings('titleFormat', String(key)) }}
                                 >
-                                    {(item) => <SelectItem key={item.value} onPress={() => { modifySettings('titleFormat', item.value) }}>{item.title}</SelectItem>}
+                                    <Select.Trigger className={"swpr-div-style"}>
+                                        <Select.Value placeholder="Select title format" />
+                                        <Select.Indicator />
+                                    </Select.Trigger>
+                                    <Select.Popover >
+                                        <ListBox items={presets.title_formats}>
+                                            {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
+                                        </ListBox>
+                                    </Select.Popover>
                                 </Select>
                             </div>
                         </div>
-                    </Tab>
-                    <Tab title='Video' isDisabled={isProcessingDisabled}>
+                    </TabPanel>
+                    <TabPanel id="video">
                         <div className='flex gap-4 flex-col'>
-                            {/* Resolution selector */}
+                            <p className='text-sm opacity-75'>Preferred video resolution</p>
                             <Select
-                                variant='flat'
-                                labelPlacement='outside'
                                 fullWidth
-                                label="Preferred video resolution"
-                                placeholder="Select video resolution"
-                                description='The closest resolution that will be downloaded.'
-                                items={presets.resolutions}
-                                defaultSelectedKeys={[getSettingsValue('height')]}
                                 isDisabled={isProcessingDisabled}
+                                defaultSelectedKey={String(getSettingsValue('height'))}
+                                onSelectionChange={(key) => { modifySettings('height', Number(key)) }}
                             >
-                                {(item) => <SelectItem key={item.value} onPress={() => { modifySettings('height', item.value) }}>{item.title}</SelectItem>}
+                                <Select.Trigger className={"swpr-div-style"}>
+                                    <Select.Value placeholder="Select video resolution" />
+                                    <Select.Indicator />
+                                </Select.Trigger>
+                                <Select.Popover>
+                                    <ListBox items={presets.resolutions}>
+                                        {(item) => <ListBoxItem id={String(item.value)}>{item.title}</ListBoxItem>}
+                                    </ListBox>
+                                </Select.Popover>
                             </Select>
-
-                            {/* Video codec selector */}
+                            <p className='text-sm opacity-75'>Preferred video codec</p>
                             <Select
-                                variant='flat'
-                                labelPlacement='outside'
                                 fullWidth
-                                label="Preferred video codec"
-                                placeholder="Select video codec"
-                                description='The preferred video codec.'
-                                items={presets.video_codecs}
-                                defaultSelectedKeys={[getSettingsValue('preferredCodec')]}
                                 isDisabled={isProcessingDisabled}
+                                defaultSelectedKey={getSettingsValue('preferredCodec')}
+                                onSelectionChange={(key) => { modifySettings('preferredCodec', String(key)) }}
                             >
-                                {(item) => <SelectItem key={item.value} onPress={() => { modifySettings('preferredCodec', item.value) }}>{item.title}</SelectItem>}
-
+                                <Select.Trigger className={"swpr-div-style"}>
+                                    <Select.Value placeholder="Select video codec" />
+                                    <Select.Indicator />
+                                </Select.Trigger>
+                                <Select.Popover>
+                                    <ListBox items={presets.video_codecs}>
+                                        {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
+                                    </ListBox>
+                                </Select.Popover>
                             </Select>
-
-                            {/* Video extension selector */}
+                            <p className='text-sm opacity-75'>Video file extension</p>
                             <Select
-                                variant='flat'
-                                labelPlacement='outside'
                                 fullWidth
-                                label="Video file extension"
-                                placeholder="Select video extension name"
-                                description='The preferred video extension for the file.'
-                                items={presets.video_extensions}
-                                defaultSelectedKeys={[getSettingsValue('videoExtension')]}
                                 isDisabled={isProcessingDisabled}
+                                defaultSelectedKey={getSettingsValue('videoExtension')}
+                                onSelectionChange={(key) => { modifySettings('videoExtension', String(key)) }}
                             >
-                                {(item) => <SelectItem key={item.value} onPress={() => { modifySettings('videoExtension', item.value) }}>{item.title}</SelectItem>}
+                                <Select.Trigger className={"swpr-div-style"}>
+                                    <Select.Value placeholder="Select video extension" />
+                                    <Select.Indicator />
+                                </Select.Trigger>
+                                <Select.Popover>
+                                    <ListBox items={presets.video_extensions}>
+                                        {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
+                                    </ListBox>
+                                </Select.Popover>
                             </Select>
-
-                            {/* Is video muted */}
                             <p className='text-sm opacity-75'>Audio channel</p>
-                            <Switch isSelected={isVideoUnmuted} isDisabled={isProcessingDisabled} onValueChange={(v) => {setVideoUnmuted(v); modifySettings('videoUnmuted', v); }} radius='full'>Download video with audio</Switch>
+                            <Switch isSelected={isVideoUnmuted} isDisabled={isProcessingDisabled} onChange={(v) => {setVideoUnmuted(v); modifySettings('videoUnmuted', v); }}>
+                                <Switch.Control><Switch.Thumb /></Switch.Control>
+                                <Switch.Content>Download video with audio</Switch.Content>
+                            </Switch>
                         </div>
-                    </Tab>
-                    <Tab title='Audio' isDisabled={isProcessingDisabled}>
+                    </TabPanel>
+                    <TabPanel id="audio">
                         <div className='flex gap-4 flex-col'>
-                            {/* Audio codec selector */}
+                            <p className='text-sm opacity-75'>Preferred audio codec</p>
                             <Select
-                                variant='flat'
-                                labelPlacement='outside'
                                 fullWidth
-                                label="Preferred audio codec"
-                                placeholder="Select audio codec"
-                                description='The preferred audio codec.'
-                                items={presets.audio_codecs}
-                                selectionMode='single'
-                                defaultSelectedKeys={[getSettingsValue('audioCodec')]}
                                 isDisabled={isProcessingDisabled}
+                                defaultSelectedKey={getSettingsValue('audioCodec')}
+                                onSelectionChange={(key) => { modifySettings('audioCodec', String(key)) }}
                             >
-                                {(item) => <SelectItem key={item.value} onPress={() => { modifySettings('audioCodec', item.value) }}>{item.title}</SelectItem>}
-
+                                <Select.Trigger className={"swpr-div-style"}>
+                                    <Select.Value placeholder="Select audio codec" />
+                                    <Select.Indicator />
+                                </Select.Trigger>
+                                <Select.Popover>
+                                    <ListBox items={presets.audio_codecs}>
+                                        {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
+                                    </ListBox>
+                                </Select.Popover>
                             </Select>
-
-                            {/* Audio extension selector */}
+                            <p className='text-sm opacity-75'>Audio file extension</p>
                             <Select
-                                variant='flat'
-                                labelPlacement='outside'
                                 fullWidth
-                                label="Audio file extension"
-                                placeholder="Select audio extension name"
-                                description='The preferred audio extension for the file.'
-                                items={presets.audio_extensions}
-                                defaultSelectedKeys={[getSettingsValue('audioExtension')]}
                                 isDisabled={isProcessingDisabled}
+                                defaultSelectedKey={getSettingsValue('audioExtension')}
+                                onSelectionChange={(key) => { modifySettings('audioExtension', String(key)) }}
                             >
-                                {(item) => <SelectItem key={item.value} onPress={() => { modifySettings('audioExtension', item.value) }}>{item.title}</SelectItem>}
-
+                                <Select.Trigger className={"swpr-div-style"}>
+                                    <Select.Value placeholder="Select audio extension" />
+                                    <Select.Indicator />
+                                </Select.Trigger>
+                                <Select.Popover>
+                                    <ListBox items={presets.audio_extensions}>
+                                        {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
+                                    </ListBox>
+                                </Select.Popover>
                             </Select>
                         </div>
-                    </Tab>
+                    </TabPanel>
                 </Tabs>
             </SwiperCard>
         </main>

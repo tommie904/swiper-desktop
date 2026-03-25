@@ -2,11 +2,10 @@
 
 import './dl-progress.css'
 import '../globals.css'
-import { Tabs, Tab, Snippet, Button, Tooltip, Accordion, AccordionItem, Spinner } from '@nextui-org/react';
+import { Button, Tooltip, Accordion, AccordionItem, Spinner } from '@heroui/react';
 import SwiperCard from '../../../components/swiper-card/SwiperCard';
 import useSWR from 'swr'
 import { FETCHER, resolveProcessStatusRequest } from '../api-endpoints';
-import { Link } from '@nextui-org/react';
 import { filesize } from "filesize";
 import humanizeDuration from 'humanize-duration';
 import { useEffect } from 'react';
@@ -60,13 +59,13 @@ const DLProgressPage = ({ tokenId = 'fc14c90f-5005-49fd-946c-048ae6bc84a7' }) =>
                     </Accordion>
                 </div>
                 <div id='dl-url-snippet' className='flex gap-2'>
-                    <Snippet id='snippet-container' className='overflow-hidden' variant='flat'>
+                    <div id='snippet-container' className='overflow-hidden bg-white/[.075] rounded-medium px-3 py-2'>
                         <div style={{ paddingRight: '2px', display: 'inline-block' }}>
                             {data?.message?.downloadURL || <Spinner className='m-2 flex align-middle' size='sm' color='white'></Spinner>}
                         </div>
-                    </Snippet>
+                    </div>
                     <Tooltip content='Download manually'>
-                        <Button href={data?.message?.downloadURL || ''} isExternal as={Link} isLoading={isLoading || !data?.message?.downloadURL} isDisabled={!data?.message?.downloadURL} id='manual-dl-button'>
+                        <Button onPress={() => downloadURI(data?.message?.downloadURL)} isLoading={isLoading || !data?.message?.downloadURL} isDisabled={!data?.message?.downloadURL} id='manual-dl-button'>
                             Download
                         </Button>
                     </Tooltip>

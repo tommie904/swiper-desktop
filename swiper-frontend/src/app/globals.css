@@ -1,11 +1,9 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "@heroui/styles"; 
 
 :root {
   --foreground-rgb: 255, 255, 255;
-  --background-start-rgb: 0, 0, 0;
-  --background-end-rgb: 0, 0, 0;
+  --background-start-rgb: 15, 15, 15;
+  --background-end-rgb: 15, 15, 15;
 
   --card-bg: rgba(25, 25, 25, .3);
   --padding: 2rem;
@@ -18,6 +16,95 @@
   .text-balance {
     text-wrap: balance;
   }
+}
+
+/*
+ * HeroUI Theme Customization
+ * Add this to your global.css after importing @heroui/styles
+ * Only includes base variables from variables.css
+ * @see https://v3.heroui.com/docs/react/getting-started/theming
+ */
+
+:root,
+.light,
+.default,
+[data-theme="light"],
+[data-theme="default"] {
+  /* Theme Colors (Light Mode) */
+  --accent: oklch(71.28% 0.1645 40.07);
+  --accent-foreground: oklch(15% 0.0300 40.07);
+  --background: oklch(97.02% 0.0005 40.07);
+  --border: oklch(90.00% 0.0005 40.07);
+  --danger: oklch(65.32% 0.2330 0.09);
+  --danger-foreground: oklch(99.11% 0 0);
+  --default: oklch(94.00% 0.0005 40.07);
+  --default-foreground: oklch(21.03% 0.0059 40.07);
+  --field-background: oklch(100.00% 0.0003 40.07);
+  --field-foreground: oklch(21.03% 0.0005 40.07);
+  --field-placeholder: oklch(55.17% 0.0010 40.07);
+  --focus: oklch(71.28% 0.1645 40.07);
+  --foreground: oklch(21.03% 0.0005 40.07);
+  --muted: oklch(55.17% 0.0010 40.07);
+  --overlay: oklch(100.00% 0.0001 40.07);
+  --overlay-foreground: oklch(21.03% 0.0005 40.07);
+  --scrollbar: oklch(87.10% 0.0005 40.07);
+  --segment: oklch(100.00% 0.0005 40.07);
+  --segment-foreground: oklch(21.03% 0.0005 40.07);
+  --separator: oklch(92.00% 0.0005 40.07);
+  --success: oklch(73.29% 0.1937 125.16);
+  --success-foreground: oklch(21.03% 0.0059 125.16);
+  --surface: oklch(100.00% 0.0003 40.07);
+  --surface-foreground: oklch(21.03% 0.0005 40.07);
+  --surface-secondary: oklch(95.24% 0.0004 40.07);
+  --surface-secondary-foreground: oklch(21.03% 0.0005 40.07);
+  --surface-tertiary: oklch(93.73% 0.0004 40.07);
+  --surface-tertiary-foreground: oklch(21.03% 0.0005 40.07);
+  --warning: oklch(78.19% 0.1587 46.68);
+  --warning-foreground: oklch(21.03% 0.0059 46.68);
+
+  /* Border Radius */
+  --radius: 0.125rem;
+  --field-radius: 0.5rem;
+
+  /* Font Family */
+  /* Make sure to load Fira Mono font in your app */
+  --font-sans: "Fira Mono", sans-serif;
+}
+
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+  /* Theme Colors (Dark Mode) */
+  --accent: oklch(71.28% 0.1645 40.07);
+  --accent-foreground: oklch(15% 0.0300 40.07);
+  --background: oklch(12.00% 0.0005 40.07);
+  --border: oklch(28.00% 0.0005 40.07);
+  --danger: oklch(59.40% 0.1969 358.98);
+  --danger-foreground: oklch(99.11% 0 0);
+  --default: oklch(27.40% 0.0005 40.07);
+  --default-foreground: oklch(99.11% 0 0);
+  --field-background: oklch(21.03% 0.0010 40.07);
+  --field-foreground: oklch(99.11% 0.0005 40.07);
+  --field-placeholder: oklch(70.50% 0.0010 40.07);
+  --focus: oklch(71.28% 0.1645 40.07);
+  --foreground: oklch(99.11% 0.0005 40.07);
+  --muted: oklch(70.50% 0.0010 40.07);
+  --overlay: oklch(21.03% 0.0010 40.07);
+  --overlay-foreground: oklch(99.11% 0.0005 40.07);
+  --scrollbar: oklch(70.50% 0.0005 40.07);
+  --segment: oklch(39.64% 0.0005 40.07);
+  --segment-foreground: oklch(99.11% 0.0005 40.07);
+  --separator: oklch(25.00% 0.0005 40.07);
+  --success: oklch(73.29% 0.1937 125.16);
+  --success-foreground: oklch(21.03% 0.0059 125.16);
+  --surface: oklch(21.03% 0.0010 40.07);
+  --surface-foreground: oklch(99.11% 0.0005 40.07);
+  --surface-secondary: oklch(25.70% 0.0008 40.07);
+  --surface-secondary-foreground: oklch(99.11% 0.0005 40.07);
+  --surface-tertiary: oklch(27.21% 0.0008 40.07);
+  --surface-tertiary-foreground: oklch(99.11% 0.0005 40.07);
+  --warning: oklch(82.03% 0.1389 50.69);
+  --warning-foreground: oklch(21.03% 0.0059 50.69);
 }
 
 .page-body {
@@ -36,11 +123,20 @@
   padding: var(--padding);
 }
 
+.swpr-div-style {
+  border-radius: var(--global-radius);
+  background: var(--card-bg);
+  backdrop-filter: blur(var(--blur-radius));
+  -webkit-backdrop-filter: blur(var(--blur-radius));
+  border: 1px solid rgba(88, 88, 88, 0.14);
+}
+
 body {
   color: rgb(var(--foreground-rgb));
-  background: linear-gradient(to bottom,
+  /*background: linear-gradient(to bottom,
       transparent,
-      rgb(var(--background-end-rgb))) rgb(var(--background-start-rgb));
+      rgb(var(--background-end-rgb))) rgb(var(--background-start-rgb));*/
+  background: #de0505;
   overflow: hidden;
 
 

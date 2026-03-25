@@ -15,6 +15,7 @@ const defaultSettings = {
 }
 
 export async function verifyExistance() {
+    if (typeof window === 'undefined') return;
     if (!localStorage.getItem(settingsName)) {
         localStorage.setItem(settingsName,
             JSON.stringify(defaultSettings)
@@ -39,6 +40,7 @@ export async function modifySettings(key, value) {
 }
 
 export function getSettingsValue(key) {
+    if (typeof window === 'undefined') return defaultSettings[key];
     // Verify 
     verifyExistance()
 
@@ -49,6 +51,7 @@ export function getSettingsValue(key) {
     if(settingsObject){
         return settingsObject[key]
     }
+    return defaultSettings[key];
 }
 
 export async function getSettingsObject() {
