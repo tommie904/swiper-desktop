@@ -8,3 +8,5 @@ next-swc.win32-x64-msvc.node
 swiper-downloader/swiper-backend/.bin/*
 swiper-backend/node_modules
 swiper-frontend/node_modules
+node_modules
+swiper-frontend/.next
