@@ -11,7 +11,7 @@ const client = new MongoClient(MONGO_CONNECTION, {
     serverApi: {
         version: ServerApiVersion.v1,
         strict: true,
-        deprecationErrors: true,
+        // deprecationErrors: true,
     }
 }
 );
@@ -28,6 +28,5 @@ const run = async() => {
         await client.close();
     }
 }
-run().catch(console.dir);
 
 module.exports = {run}

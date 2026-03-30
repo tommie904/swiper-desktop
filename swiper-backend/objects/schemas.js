@@ -14,6 +14,7 @@ const statusSchema = new Schema({
     tokenId: String, // tokenId for reference
     originalURL: String, // input URL
     downloadURL: String, // generated download URL
+    expirationDate: Date,
     expired: Boolean, // expired flag
     status: String, // status text
     thumbnailUrl: String, // thumbnail URL

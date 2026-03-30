@@ -11,7 +11,8 @@ const defaultSettings = {
     audioExtension: 'mp3',
     audioOnly: false,
     audioQuality: 0,
-    disablePostProcessing: false
+    disablePostProcessing: false,
+    autoDownload: true
 }
 
 export async function verifyExistance() {

@@ -2,10 +2,9 @@
 const PORT = 2900
 
 // Libraries
-const { slowDown } = require('express-slow-down')
-const { query } = require('express-validator');
 const { StatusCodes } = require('http-status-codes');
 const { formatResponse } = require('./utils/response');
+const { run } = require('./utils/mongodb');
 const toobusy = require('toobusy-js'),
     express = require('express'),
     bodyParser = require('body-parser'),
@@ -52,7 +51,8 @@ app.use('/api/v1', require('./api/v1/processing/get-status'));
 app.use('/api/v1', require('./api/v1/processing/post-processing-request'));
 
 // Define port for the server
-var server = app.listen(PORT, () => {
+var server = app.listen(PORT, async () => {
+    await run().catch(console.dir);
     logger.info(`swiper-backend started on port ${PORT}`)
 })
 

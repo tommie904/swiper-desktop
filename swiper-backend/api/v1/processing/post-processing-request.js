@@ -124,6 +124,8 @@ router.post('/processing/process', async (req, res) => {
                             await fs_promise.unlink(downloadResponse.localPath)
 
                             // [ PROCESSING COMPLETED ] Update with signed url and status 
+                            let expDate = new Date();
+                            expDate.setSeconds(expDate.getSeconds() + process.env.SIGNED_URL_EXPIRATION_SECONDS)
                             presignedUrl = await getSignedUrl(s3Client, getCommand, { expiresIn: SIGNED_URL_EXPIRATION_SECONDS });
                             await processingEntry.updateOne({ 
                                 status: ProcessingPhrases.COMPLETED, 
@@ -131,6 +133,7 @@ router.post('/processing/process', async (req, res) => {
                                 thumbnailUrl: '',
                                 mediaTitle: downloadResponse?.fileInfo?.mediaTitle,
                                 uploadDate: null, 
+                                expirationDate: expDate,
                                 mediaLength: Number(downloadResponse?.fileInfo?.mediaLength || 0), 
                                 fileSize: Number(downloadResponse?.fileInfo?.fileSize || 0), 
                                 fileCodec: downloadResponse?.fileInfo?.fileCodec,

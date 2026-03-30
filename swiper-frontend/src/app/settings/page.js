@@ -12,6 +12,7 @@ const SettingsPage = () => {
     const [useMetadata, setUseMetadata] = useState(getSettingsValue('embedMetadata'));
     const [isProcessingDisabled, setProcessingDisabled] = useState(getSettingsValue('disablePostProcessing'));
     const [isVideoUnmuted, setVideoUnmuted] = useState(getSettingsValue('videoUnmuted'));
+    const [autoDownload, setAutoDownload] = useState(getSettingsValue('autoDownload'));
 
     // Preset data
     var presets = {
@@ -76,6 +77,10 @@ const SettingsPage = () => {
                                 <Switch isSelected={isProcessingDisabled} onChange={(v) => {setProcessingDisabled(v); modifySettings('disablePostProcessing', v); }}>
                                     <Switch.Control><Switch.Thumb /></Switch.Control>
                                     <Switch.Content>Disable post-processing (files are sent back faster)</Switch.Content>
+                                </Switch>
+                                <Switch isSelected={autoDownload} onChange={(v) => { setAutoDownload(v); modifySettings('autoDownload', v); }}>
+                                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                                    <Switch.Content>Auto download when ready</Switch.Content>
                                 </Switch>
                                 <p className='text-sm opacity-75'>File name format</p>
                                 <Select

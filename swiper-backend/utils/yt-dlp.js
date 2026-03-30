@@ -10,8 +10,10 @@ var ffmpeg = require('fluent-ffmpeg');
 
 // Environment variables
 require('dotenv').config()
-const FFMPEG_LOCATION = process.env.FFMPEG_LOCATION
-const YTDLP_LOCATION = process.env.YTDLP_LOCATION
+const { getYtDlpBinary } = require('./utils');
+const FFMPEG_LOCATION = require('ffmpeg-static'); //process.env.FFMPEG_LOCATION
+const YTDLP_LOCATION =  getYtDlpBinary() //process.env.YTDLP_LOCATION
+const BIN_LOCATION = path.join(__dirname, "../.bin")
 
 // exec() wrapper for await
 async function execAwait(cmd) {
@@ -51,7 +53,7 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
         // Validate
         if (!outputPath)
             // outputPath = 'C:\\Users\\Jay\\source\\repos\\portfolio-projects\\swiper-downloader\\swiper-backend\\.bin'
-            outputPath = path.relative(process.cwd(), '../../.bin')
+            outputPath = BIN_LOCATION
             console.log("Output path: ", outputPath)
 
         if (!options.height)

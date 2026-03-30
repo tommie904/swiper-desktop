@@ -11,12 +11,14 @@ import DLProgressPage from './dl-progress/page';
 import { getSettingsObject, getSettingsValue, modifySettings } from './options-handler';
 import SwiperData from './data.json'
 import { useQueryState } from 'nuqs'
+import { getDomainInformation } from './swiper-utils';
 
 const DownloaderPage = () => {
     // States
     const [inputURL, setInputURL] = useState('https://youtube.com/')
     const [isProcessingDisabled, setProcessingDisabled] = useState(getSettingsValue('disablePostProcessing'));
     const [faviconURL, setFaviconURL] = useState('')
+    const [hostname, setHostname] = useState('')
     const [receipt, setReceipt] = useState('')
 
     // Params
@@ -31,9 +33,9 @@ const DownloaderPage = () => {
             }
 
             // Fetch favicon and set the state
-            const url_obj = new URL(inputURL)
-            const resolved_url = `https://icons.duckduckgo.com/ip3/${url_obj.hostname}.ico`
-            setFaviconURL(resolved_url)
+            const resolvedDomain = getDomainInformation(inputURL)
+            setFaviconURL(resolvedDomain.faviconUrl)
+            setHostname(resolvedDomain.name)
         } catch (ex) {
             console.warn(ex)
             setFaviconURL('')
@@ -53,7 +55,7 @@ const DownloaderPage = () => {
             headers: {
                 'Content-Type': 'application/json',
             },
-            cache: 'force-cache',
+            // cache: 'force-cache',
             body: JSON.stringify(requestBody),
         };
 
@@ -69,32 +71,34 @@ const DownloaderPage = () => {
     // Paste from clipboard
     const pasteFromBoard = () => {
         navigator.clipboard.readText()
-        .then((content)=> (setInputURL(content)))
+            .then((content) => (setInputURL(content)))
     }
 
     return (
-        <main className="page-body">
+        <main className="page-body justify-center items-center flex flex-col">
             {/* Progress modal */}
-            <Modal isOpen={Boolean(tokenIdParam)} onOpenChange={(isOpen) => { if (!isOpen) settokenIdParam('') }}>
-                <ModalBackdrop variant='blur' />
-                <ModalContainer size='full'>
-                    <ModalDialog className='bg-transparent'>
-                        <ModalBody>
-                            <DLProgressPage tokenId={tokenIdParam}>
-
-                            </DLProgressPage>
-                        </ModalBody>
-                    </ModalDialog>
-                </ModalContainer>
+            <Modal isOpen={tokenIdParam != null} onOpenChange={(isOpen) => { if (!isOpen) settokenIdParam(null) }}>
+                <Modal.Backdrop variant='blur'>
+                    <Modal.Container size='2xl' placement='bottom' >
+                        <Modal.Dialog className='p-0 w-188 h-178'>
+                            <Modal.CloseTrigger slot="close" className='z-50 bg-transparent'/>
+                            <Modal.Body className='p-0 m-0'>
+                                <DLProgressPage tokenId={tokenIdParam} hostname={hostname} favicon={faviconURL}/>
+                            </Modal.Body>
+                        </Modal.Dialog>
+                    </Modal.Container>
+                </Modal.Backdrop>
             </Modal>
 
             {/* Main body */}
             <SwiperCard title={'Downloader'} subtext={'Fetch media from your designated website'}>
                 <div className='flex flex-col gap-1'>
                     <InputGroup fullWidth>
-                        <InputGroup.Prefix>
-                            <Image className='rounded-full' src={faviconURL} width={18} height={18} alt='' />
-                        </InputGroup.Prefix>
+                        {faviconURL.length > 0 &&
+                            <InputGroup.Prefix>
+                                <Image className='rounded-full' src={faviconURL} width={18} height={18} alt='' />
+                            </InputGroup.Prefix>
+                        }
                         <InputGroup.Input
                             value={inputURL}
                             onChange={(e) => setInputURL(e.target.value)}
@@ -121,9 +125,11 @@ const DownloaderPage = () => {
                         <Radio.Content>Audio<br /><span className='text-xs opacity-50'>Prefer to fetch in audio format</span></Radio.Content>
                     </Radio>
                 </RadioGroup>
-
-                <Button id='dl-button' className='absolute bg-white/[.075] fg-white' onPress={sendRequest}>Fetch</Button>
+                <Button variant='secondary' id='dl-button' className='absolute' onPress={sendRequest}>Fetch</Button>
             </SwiperCard>
+            
+            {/* logs and statuses */}
+            <Button>Hi!</Button>
         </main>
     );
 }

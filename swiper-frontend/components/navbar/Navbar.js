@@ -13,7 +13,7 @@ const SwiperNavbar = () => {
         <div className="w-screen" id="swiper-navbar-parent">
             <div className="flex rounded-full justify-center swiper-card" id="swiper-navbar">
                 <Tabs variant="primary" selectedKey={selected} onSelectionChange={setSelected}>
-                    <TabList className="py-2 bg-transparent">
+                    <TabList className=" bg-transparent">
                         <Tab id={SwiperData.navEndpoints.downloader} href={SwiperData.navEndpoints.downloader}>Downloader</Tab>
                         <Tab id={SwiperData.navEndpoints.settings} href={SwiperData.navEndpoints.settings}>Settings</Tab>
                         <Tab id={SwiperData.navEndpoints.serviceStatus} href={SwiperData.navEndpoints.serviceStatus}>Status</Tab>
