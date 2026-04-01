@@ -6,9 +6,11 @@ import SwiperCard from '../../../components/swiper-card/SwiperCard';
 
 const ServerStatusPage = () => {
     return (
-        <SwiperCard title={'Service Status'} subtext={'Check the status of online services'}>
+        <div className="page-body justify-center self-center flex flex-col gap-4 h-screen">
+            <SwiperCard title={'Service Status'} subtext={'Check the status of online services'}>
 
-        </SwiperCard>
+            </SwiperCard>
+        </div>
     );
 }
 

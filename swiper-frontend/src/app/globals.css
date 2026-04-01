@@ -4,10 +4,9 @@
   --foreground-rgb: 255, 255, 255;
   --background-start-rgb: 15, 15, 15;
   --background-end-rgb: 15, 15, 15;
-
+  
   --card-bg: rgba(25, 25, 25, .3);
   --padding: 2rem;
-  --global-radius: 1rem;
   --global-animation-scale: .75s;
   --blur-radius: 4rem;
 }
@@ -63,7 +62,7 @@
   --warning-foreground: oklch(21.03% 0.0059 46.68);
 
   /* Border Radius */
-  --radius: 0.125rem;
+  --radius: 1rem;
   --field-radius: 0.5rem;
 
   /* Font Family */
@@ -114,7 +113,7 @@
 }
 
 .swiper-card {
-  border-radius: var(--global-radius);
+  border-radius: var(--radius);
   background: var(--card-bg);
   backdrop-filter: blur(var(--blur-radius));
   -webkit-backdrop-filter: blur(var(--blur-radius));
@@ -124,7 +123,7 @@
 }
 
 .swpr-div-style {
-  border-radius: var(--global-radius);
+  /*border-radius: var(--global-radius);*/
   background: var(--card-bg);
   backdrop-filter: blur(var(--blur-radius));
   -webkit-backdrop-filter: blur(var(--blur-radius));

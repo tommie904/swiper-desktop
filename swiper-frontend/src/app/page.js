@@ -1,6 +1,5 @@
 'use client'
 
-import './ui/ui.css'
 import './globals.css'
 import { Modal, ModalBackdrop, ModalBody, ModalContainer, ModalDialog, Button, Separator, InputGroup, Radio, RadioGroup } from '@heroui/react';
 import SwiperCard from '../../components/swiper-card/SwiperCard';
@@ -34,10 +33,9 @@ const DownloaderPage = () => {
 
             // Fetch favicon and set the state
             const resolvedDomain = getDomainInformation(inputURL)
-            setFaviconURL(resolvedDomain.faviconUrl)
+            setFaviconURL(resolvedDomain.favicon)
             setHostname(resolvedDomain.name)
         } catch (ex) {
-            console.warn(ex)
             setFaviconURL('')
         }
     }, [inputURL]);
@@ -75,12 +73,12 @@ const DownloaderPage = () => {
     }
 
     return (
-        <main className="page-body justify-center items-center flex flex-col">
+        <div className="page-body justify-center self-center flex flex-col gap-4 h-screen">
             {/* Progress modal */}
             <Modal isOpen={tokenIdParam != null} onOpenChange={(isOpen) => { if (!isOpen) settokenIdParam(null) }}>
                 <Modal.Backdrop variant='blur'>
-                    <Modal.Container size='2xl' placement='bottom' >
-                        <Modal.Dialog className='p-0 w-188 h-178'>
+                    <Modal.Container size='xl' placement='bottom' >
+                        <Modal.Dialog className='transition-all p-0 w-188 swpr-div-style'>
                             <Modal.CloseTrigger slot="close" className='z-50 bg-transparent'/>
                             <Modal.Body className='p-0 m-0'>
                                 <DLProgressPage tokenId={tokenIdParam} hostname={hostname} favicon={faviconURL}/>
@@ -125,12 +123,12 @@ const DownloaderPage = () => {
                         <Radio.Content>Audio<br /><span className='text-xs opacity-50'>Prefer to fetch in audio format</span></Radio.Content>
                     </Radio>
                 </RadioGroup>
-                <Button variant='secondary' id='dl-button' className='absolute' onPress={sendRequest}>Fetch</Button>
+                <Button variant='secondary' id='dl-button' className='mt-6 -mb-4 flex justify-center items-center flex-row-reverse w-full' onPress={sendRequest}>Fetch</Button>
             </SwiperCard>
             
             {/* logs and statuses */}
-            <Button>Hi!</Button>
-        </main>
+            <div className='w-full h-8 swpr-div-style'></div>
+        </div>
     );
 }
 

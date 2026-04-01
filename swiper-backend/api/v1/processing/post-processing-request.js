@@ -67,8 +67,9 @@ router.post('/processing/process', async (req, res) => {
             videoUnmuted: true,
             embedMetadata: true,
             titleFormat: TitleFormatMapping['normal'],
-            videoFormat: 'mp4',
-            audioFormat: 'opus',
+            videoExtension: 'mp4',
+            audioCodec: 'aac',
+            audioExtension: 'm4a',
             audioOnly: false,
             audioQuality: 0,
             disablePostProcessing: false
@@ -143,7 +144,8 @@ router.post('/processing/process', async (req, res) => {
                             })
                         } else {
                             // Expire the entry and put a failed status
-                            await processingEntry.updateOne({ status: ProcessingPhrases.FAILED, expired: true })
+                            await processingEntry.deleteOne()
+                            // await processingEntry.updateOne({ status: ProcessingPhrases.FAILED, expired: true })
                         }
                     })
                     .catch(async (ex) => {
@@ -153,7 +155,7 @@ router.post('/processing/process', async (req, res) => {
                         throw new Error(ex)
                     })
             } catch (ex) {
-                console.error(ex)
+                // console.error(ex)
                 await processingEntry.updateOne({ status: ProcessingPhrases.FAILED, expired: true })
                 formatResponse(res, StatusCodes.INTERNAL_SERVER_ERROR, "There was an error with the processing request.")
             }
@@ -161,7 +163,7 @@ router.post('/processing/process', async (req, res) => {
     } catch (ex) {
         // Create a mongoDB entry and return the tokenID
         formatResponse(res, StatusCodes.INTERNAL_SERVER_ERROR, "Couldn't process your video, please try again later.")
-        console.error(ex)
+        // console.error(ex)
     }
 });
 

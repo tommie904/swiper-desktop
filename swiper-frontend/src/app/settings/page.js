@@ -5,6 +5,7 @@ import '../globals.css'
 import { Tabs, TabList, Tab, TabPanel, Switch, Select, ListBox, ListBoxItem } from '@heroui/react';
 import SwiperCard from '../../../components/swiper-card/SwiperCard';
 import { getSettingsValue, modifySettings } from '../options-handler';
+import { getCompatibleVideoExtensions, getCompatibleAudioExtensions } from '../codec-compat';
 import { useState } from 'react';
 
 const SettingsPage = () => {
@@ -13,6 +14,12 @@ const SettingsPage = () => {
     const [isProcessingDisabled, setProcessingDisabled] = useState(getSettingsValue('disablePostProcessing'));
     const [isVideoUnmuted, setVideoUnmuted] = useState(getSettingsValue('videoUnmuted'));
     const [autoDownload, setAutoDownload] = useState(getSettingsValue('autoDownload'));
+
+    // Codec/extension states for compatibility filtering
+    const [videoCodec, setVideoCodec] = useState(getSettingsValue('preferredCodec'));
+    const [audioCodec, setAudioCodec] = useState(getSettingsValue('audioCodec'));
+    const [videoExt, setVideoExt] = useState(getSettingsValue('videoExtension'));
+    const [audioExt, setAudioExt] = useState(getSettingsValue('audioExtension'));
 
     // Preset data
     var presets = {
@@ -53,12 +60,48 @@ const SettingsPage = () => {
             { title: 'MP3', value: 'mp3' },
             { title: 'M4A', value: 'm4a' },
             { title: 'WEBM', value: 'webm' },
-            { title: 'WAV', value: 'wav' }
+            { title: 'WAV', value: 'wav' },
+            { title: 'OGG', value: 'ogg' },
+            { title: 'FLAC', value: 'flac' }
         ],
     }
 
+    // Filter extensions to only show compatible options for the selected codec
+    const compatibleVideoExts = presets.video_extensions.filter(
+        (ext) => getCompatibleVideoExtensions(videoCodec).includes(ext.value)
+    )
+    const compatibleAudioExts = presets.audio_extensions.filter(
+        (ext) => getCompatibleAudioExtensions(audioCodec).includes(ext.value)
+    )
+
+    // When the video codec changes, auto-correct the extension if it's no longer compatible
+    const handleVideoCodecChange = (key) => {
+        const codec = String(key)
+        setVideoCodec(codec)
+        modifySettings('preferredCodec', codec)
+        const compatible = getCompatibleVideoExtensions(codec)
+        if (!compatible.includes(videoExt)) {
+            const newExt = compatible[0] || 'mp4'
+            setVideoExt(newExt)
+            modifySettings('videoExtension', newExt)
+        }
+    }
+
+    // When the audio codec changes, auto-correct the extension if it's no longer compatible
+    const handleAudioCodecChange = (key) => {
+        const codec = String(key)
+        setAudioCodec(codec)
+        modifySettings('audioCodec', codec)
+        const compatible = getCompatibleAudioExtensions(codec)
+        if (!compatible.includes(audioExt)) {
+            const newExt = compatible[0] || 'm4a'
+            setAudioExt(newExt)
+            modifySettings('audioExtension', newExt)
+        }
+    }
+
     return (
-        <main className="page-body">
+        <div className="page-body justify-center self-center flex flex-col gap-4 h-screen">
             <SwiperCard title={'Settings'} subtext={'Configure the behavior of swiper'}>
                 <Tabs variant='primary'>
                     <TabList className='swpr-div-style'>
@@ -70,11 +113,11 @@ const SettingsPage = () => {
                         <div className='flex gap-4 flex-col'>
                             <div className='flex gap-5 flex-col'>
                                 <p className='text-sm opacity-75'>Global options</p>
-                                <Switch isSelected={useMetadata} onChange={(v) => {setUseMetadata(v); modifySettings('embedMetadata', v); }}>
+                                <Switch isSelected={useMetadata} onChange={(v) => { setUseMetadata(v); modifySettings('embedMetadata', v); }}>
                                     <Switch.Control><Switch.Thumb /></Switch.Control>
                                     <Switch.Content>Embed metadata</Switch.Content>
                                 </Switch>
-                                <Switch isSelected={isProcessingDisabled} onChange={(v) => {setProcessingDisabled(v); modifySettings('disablePostProcessing', v); }}>
+                                <Switch isSelected={isProcessingDisabled} onChange={(v) => { setProcessingDisabled(v); modifySettings('disablePostProcessing', v); }}>
                                     <Switch.Control><Switch.Thumb /></Switch.Control>
                                     <Switch.Content>Disable post-processing (files are sent back faster)</Switch.Content>
                                 </Switch>
@@ -125,7 +168,7 @@ const SettingsPage = () => {
                                 fullWidth
                                 isDisabled={isProcessingDisabled}
                                 defaultSelectedKey={getSettingsValue('preferredCodec')}
-                                onSelectionChange={(key) => { modifySettings('preferredCodec', String(key)) }}
+                                onSelectionChange={handleVideoCodecChange}
                             >
                                 <Select.Trigger className={"swpr-div-style"}>
                                     <Select.Value placeholder="Select video codec" />
@@ -141,21 +184,21 @@ const SettingsPage = () => {
                             <Select
                                 fullWidth
                                 isDisabled={isProcessingDisabled}
-                                defaultSelectedKey={getSettingsValue('videoExtension')}
-                                onSelectionChange={(key) => { modifySettings('videoExtension', String(key)) }}
+                                selectedKey={videoExt}
+                                onSelectionChange={(key) => { const ext = String(key); setVideoExt(ext); modifySettings('videoExtension', ext) }}
                             >
                                 <Select.Trigger className={"swpr-div-style"}>
                                     <Select.Value placeholder="Select video extension" />
                                     <Select.Indicator />
                                 </Select.Trigger>
                                 <Select.Popover>
-                                    <ListBox items={presets.video_extensions}>
+                                    <ListBox items={compatibleVideoExts}>
                                         {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
                                     </ListBox>
                                 </Select.Popover>
                             </Select>
                             <p className='text-sm opacity-75'>Audio channel</p>
-                            <Switch isSelected={isVideoUnmuted} isDisabled={isProcessingDisabled} onChange={(v) => {setVideoUnmuted(v); modifySettings('videoUnmuted', v); }}>
+                            <Switch isSelected={isVideoUnmuted} isDisabled={isProcessingDisabled} onChange={(v) => { setVideoUnmuted(v); modifySettings('videoUnmuted', v); }}>
                                 <Switch.Control><Switch.Thumb /></Switch.Control>
                                 <Switch.Content>Download video with audio</Switch.Content>
                             </Switch>
@@ -168,7 +211,7 @@ const SettingsPage = () => {
                                 fullWidth
                                 isDisabled={isProcessingDisabled}
                                 defaultSelectedKey={getSettingsValue('audioCodec')}
-                                onSelectionChange={(key) => { modifySettings('audioCodec', String(key)) }}
+                                onSelectionChange={handleAudioCodecChange}
                             >
                                 <Select.Trigger className={"swpr-div-style"}>
                                     <Select.Value placeholder="Select audio codec" />
@@ -184,15 +227,15 @@ const SettingsPage = () => {
                             <Select
                                 fullWidth
                                 isDisabled={isProcessingDisabled}
-                                defaultSelectedKey={getSettingsValue('audioExtension')}
-                                onSelectionChange={(key) => { modifySettings('audioExtension', String(key)) }}
+                                selectedKey={audioExt}
+                                onSelectionChange={(key) => { const ext = String(key); setAudioExt(ext); modifySettings('audioExtension', ext) }}
                             >
                                 <Select.Trigger className={"swpr-div-style"}>
                                     <Select.Value placeholder="Select audio extension" />
                                     <Select.Indicator />
                                 </Select.Trigger>
                                 <Select.Popover>
-                                    <ListBox items={presets.audio_extensions}>
+                                    <ListBox items={compatibleAudioExts}>
                                         {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
                                     </ListBox>
                                 </Select.Popover>
@@ -201,7 +244,7 @@ const SettingsPage = () => {
                     </TabPanel>
                 </Tabs>
             </SwiperCard>
-        </main>
+        </div>
     );
 }
 

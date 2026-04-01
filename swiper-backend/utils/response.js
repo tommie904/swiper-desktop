@@ -18,11 +18,14 @@ class ResponseObject {
 const formatResponse = (resObject, responseCode=httpStatusCodes.StatusCodes.ACCEPTED, message, errors = []) => {
     const response = new ResponseObject(responseCode, message, null, errors)
     try {
-        if(resObject)
-            resObject.json(response);
+        if(resObject) {
+            // resObject.statusMessage = message || ""
+            resObject.status(responseCode).json(response);
+        }
         else
             throw Error('No resObject was found')
     } catch(ex) {
+        resObject.status(httpStatusCodes.StatusCodes.INTERNAL_SERVER_ERROR).json(response);
         logger.error(ex)
     }
 }

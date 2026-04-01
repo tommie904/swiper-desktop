@@ -7,8 +7,8 @@ const defaultSettings = {
     embedMetadata: true,
     titleFormat: 'normal',
     videoExtension: 'mp4',
-    audioCodec: 'opus',
-    audioExtension: 'mp3',
+    audioCodec: 'aac',
+    audioExtension: 'm4a',
     audioOnly: false,
     audioQuality: 0,
     disablePostProcessing: false,
@@ -17,10 +17,22 @@ const defaultSettings = {
 
 export async function verifyExistance() {
     if (typeof window === 'undefined') return;
-    if (!localStorage.getItem(settingsName)) {
-        localStorage.setItem(settingsName,
-            JSON.stringify(defaultSettings)
-        )
+    const existing = localStorage.getItem(settingsName)
+    if (!existing) {
+        localStorage.setItem(settingsName, JSON.stringify(defaultSettings))
+    } else {
+        // Merge any missing keys from defaults into existing settings
+        const parsed = JSON.parse(existing)
+        let updated = false
+        for (const key in defaultSettings) {
+            if (!(key in parsed)) {
+                parsed[key] = defaultSettings[key]
+                updated = true
+            }
+        }
+        if (updated) {
+            localStorage.setItem(settingsName, JSON.stringify(parsed))
+        }
     }
 }
 

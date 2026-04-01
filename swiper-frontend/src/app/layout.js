@@ -10,13 +10,11 @@ const fira_mono = Fira_Mono({ weight: "400", subsets: ["latin"] });
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className="dark">
-      <body className={fira_mono.className}>
+    <html lang="en" className="dark tracking-wider">
+      <body className={`${fira_mono.className}`}>
         <ClientInit />
         <SwiperNavbar />
-        <Suspense>
-          <NuqsAdapter>{children}</NuqsAdapter>
-        </Suspense>
+        <NuqsAdapter>{children}</NuqsAdapter>
       </body>
     </html>
   );

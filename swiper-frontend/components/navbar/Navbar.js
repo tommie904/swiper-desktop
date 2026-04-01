@@ -10,7 +10,7 @@ import { usePathname } from 'next/navigation'
 const SwiperNavbar = () => {
     const [selected, setSelected] = useState(usePathname());
     return (
-        <div className="w-screen" id="swiper-navbar-parent">
+        <div className="w-screen absolute" id="swiper-navbar-parent">
             <div className="flex rounded-full justify-center swiper-card" id="swiper-navbar">
                 <Tabs variant="primary" selectedKey={selected} onSelectionChange={setSelected}>
                     <TabList className=" bg-transparent">

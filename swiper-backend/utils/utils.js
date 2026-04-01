@@ -13,11 +13,11 @@ function isEmpty(obj) {
 export function getYtDlpBinary() {
     switch(platform) {
         case 'darwin':
-            return path.join(__dirname, "../lib/yt-dlp/yt-dlp_macos")
+            return path.join(__dirname, "swiper-backend", "../lib/yt-dlp/yt-dlp_macos")
         case 'win32':
-            return path.join(__dirname, "../lib/yt-dlp/yt-dlp.exe")
+            return path.join(__dirname, "swiper-backend","../lib/yt-dlp/yt-dlp.exe")
         case 'linux':
-            return path.join(__dirname, "../lib/yt-dlp/yt-dlp_linux")
+            return path.join(__dirname, "swiper-backend","../lib/yt-dlp/yt-dlp_linux")
         default:
             return null
     }

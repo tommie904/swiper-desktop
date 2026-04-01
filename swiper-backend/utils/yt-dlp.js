@@ -12,8 +12,17 @@ var ffmpeg = require('fluent-ffmpeg');
 require('dotenv').config()
 const { getYtDlpBinary } = require('./utils');
 const FFMPEG_LOCATION = require('ffmpeg-static'); //process.env.FFMPEG_LOCATION
+const FFPROBE_LOCATION = require('ffprobe-static').path;
 const YTDLP_LOCATION =  getYtDlpBinary() //process.env.YTDLP_LOCATION
 const BIN_LOCATION = path.join(__dirname, "../.bin")
+
+// Create a shared directory with both ffmpeg and ffprobe so yt-dlp can find them
+const FFMPEG_DIR = path.join(BIN_LOCATION, 'ffmpeg')
+if (!fs_nopromises.existsSync(FFMPEG_DIR)) fs_nopromises.mkdirSync(FFMPEG_DIR, { recursive: true })
+const ffmpegLinkPath = path.join(FFMPEG_DIR, path.basename(FFMPEG_LOCATION))
+const ffprobeLinkPath = path.join(FFMPEG_DIR, path.basename(FFPROBE_LOCATION))
+if (!fs_nopromises.existsSync(ffmpegLinkPath)) fs_nopromises.copyFileSync(FFMPEG_LOCATION, ffmpegLinkPath)
+if (!fs_nopromises.existsSync(ffprobeLinkPath)) fs_nopromises.copyFileSync(FFPROBE_LOCATION, ffprobeLinkPath)
 
 // exec() wrapper for await
 async function execAwait(cmd) {
@@ -96,7 +105,7 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
         //command.push(!options.audioOnly || options.videoUnmuted ? `-f bestvideo+bestaudio/best` : '') // merge audio stream if video isnt set as mute and the option isnt audio only
         // command.push('-v')
         //command.push('--list-formats')
-        command.push(FFMPEG_LOCATION ? `--ffmpeg-location "${FFMPEG_LOCATION}"` : "")
+        command.push(`--ffmpeg-location "${FFMPEG_DIR}"`)
         command.push('--ignore-errors')
         command.push('--no-playlist')
         //command.push(`-f "best[height<=${options.height}]+bestaudio/best[height>=${options.height}]+bestaudio"`); // Get the closest resolution, wheather it's greater than or less than our desired height, it'll be resized with FFMPEG later
@@ -149,9 +158,8 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
 
                             // Re-encode the audio to the requested formats
                             video
-                                //.inputFormat('mp3')
                                 .audioCodec(options.audioCodec.trim())
-                                .outputFormat('mp4')
+                                .outputFormat(options.audioExtension.trim())
                                 .noVideo()
                         }
 
