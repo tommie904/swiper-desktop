@@ -159,7 +159,7 @@ const DLProgressPage = ({ tokenId = 'fc14c90f-5005-49fd-946c-048ae6bc84a7', favi
 
                     {/* Normal fetching status (good statuscode) */}
                     {data?.responseCode == StatusCodes.OK && data?.message ?
-                        <CliEntry className={data?.message?.downloadURL ? 'text-green-700' : 'text-white'} prefix={data?.message?.downloadURL && !isLoading && isValidUrl ? CliPrefixes.success : <Spinner />}> {[(data?.message?.downloadURL || !isLoading)  ? 'Fetched media' : 'Fetching media', data?.message?.originalURL || null].filter((v,i)=>v).join(' - ')}</CliEntry>
+                        <CliEntry className={data?.message?.downloadURL ? 'text-green-700' : 'text-white'} prefix={data?.message?.downloadURL && !isLoading && isValidUrl ? CliPrefixes.success : <Spinner />}> {[(data?.message?.downloadURL || isValidUrl)  ? 'Fetched media' : 'Fetching media', data?.message?.originalURL || null].filter((v,i)=>v).join(' - ')}</CliEntry>
                         :
                         <CliEntry className={'text-red-800'} prefix={CliPrefixes.error}>{['Error fetching media', data?.message?.status].filter((v,i)=>v).join(' - ')}</CliEntry>
                     }
