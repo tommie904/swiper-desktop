@@ -4,8 +4,8 @@ import './settings.css'
 import '../globals.css'
 import { Tabs, TabList, Tab, TabPanel, Switch, Select, ListBox, ListBoxItem } from '@heroui/react';
 import SwiperCard from '../../../components/swiper-card/SwiperCard';
-import { getSettingsValue, modifySettings } from '../options-handler';
-import { getCompatibleVideoExtensions, getCompatibleAudioExtensions } from '../codec-compat';
+import { getSettingsValue, modifySettings } from '../../../utils/options-handler';
+import { getCompatibleVideoExtensions, getCompatibleAudioExtensions } from '../../../utils/codec-compat';
 import { useState } from 'react';
 
 const SettingsPage = () => {

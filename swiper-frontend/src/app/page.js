@@ -1,16 +1,16 @@
 'use client'
 
 import './globals.css'
-import { Modal, ModalBackdrop, ModalBody, ModalContainer, ModalDialog, Button, Separator, InputGroup, Radio, RadioGroup } from '@heroui/react';
+import { Modal, ModalBackdrop, ModalBody, ModalContainer, ModalDialog, Button, Separator, InputGroup, Radio, RadioGroup, Accordion, IconChevronDown, Link } from '@heroui/react';
 import SwiperCard from '../../components/swiper-card/SwiperCard';
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { STATIC_SWIPER_ENDLPOINTS } from './api-endpoints';
 import DLProgressPage from './dl-progress/page';
-import { getSettingsObject, getSettingsValue, modifySettings } from './options-handler';
+import { getSettingsObject, getSettingsValue, modifySettings } from '../../utils/options-handler';
 import SwiperData from './data.json'
 import { useQueryState } from 'nuqs'
-import { getDomainInformation } from './swiper-utils';
+import { getDomainInformation } from '../../utils/swiper-utils';
 
 const DownloaderPage = () => {
     // States
@@ -73,15 +73,15 @@ const DownloaderPage = () => {
     }
 
     return (
-        <div className="page-body justify-center self-center flex flex-col gap-4 h-screen">
+        <div className="page-body justify-center self-center flex flex-col gap-4 h-screen px-28">
             {/* Progress modal */}
             <Modal isOpen={tokenIdParam != null} onOpenChange={(isOpen) => { if (!isOpen) settokenIdParam(null) }}>
                 <Modal.Backdrop variant='blur'>
                     <Modal.Container size='xl' placement='bottom' >
                         <Modal.Dialog className='transition-all p-0 w-188 swpr-div-style'>
-                            <Modal.CloseTrigger slot="close" className='z-50 bg-transparent'/>
+                            <Modal.CloseTrigger slot="close" className='z-50 bg-transparent' />
                             <Modal.Body className='p-0 m-0'>
-                                <DLProgressPage tokenId={tokenIdParam} hostname={hostname} favicon={faviconURL}/>
+                                <DLProgressPage tokenId={tokenIdParam} hostname={hostname} favicon={faviconURL} />
                             </Modal.Body>
                         </Modal.Dialog>
                     </Modal.Container>
@@ -125,9 +125,33 @@ const DownloaderPage = () => {
                 </RadioGroup>
                 <Button variant='secondary' id='dl-button' className='mt-6 -mb-4 flex justify-center items-center flex-row-reverse w-full' onPress={sendRequest}>Fetch</Button>
             </SwiperCard>
-            
+
             {/* logs and statuses */}
-            <div className='w-full h-8 swpr-div-style'></div>
+            <SwiperCard className='w-full max-h-128 swpr-div-style rounded-md' title={"Download History"} subtext={"Locally saved download history"}>
+                <Accordion>
+                    <Accordion.Item key={0} className={"rounded-md"}>
+                        <Accordion.Heading>
+                            <Accordion.Trigger>
+                                {false ? (
+                                    <span className="mr-3 size-4 shrink-0 text-muted">{/* ICON */}</span>
+                                ) : null}
+                                <div className='flex flex-col gap-1'>
+                                    <p className=' font-bold'>File name.mp4 • session-id-blah-blah-blah</p>
+                                    <p className='opacity-35 text-red-500'>Status, Expired 2 days ago.</p>
+                                </div>
+                                <Accordion.Indicator>
+                                    <IconChevronDown />
+                                </Accordion.Indicator>
+                            </Accordion.Trigger>
+                        </Accordion.Heading>
+                        <Accordion.Panel>
+                            <Accordion.Body className='flex flex-col gap-2'>
+                                <Link>Download url</Link>
+                            </Accordion.Body>
+                        </Accordion.Panel>
+                    </Accordion.Item>
+                </Accordion>
+            </SwiperCard>
         </div>
     );
 }

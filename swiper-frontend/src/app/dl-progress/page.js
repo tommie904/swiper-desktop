@@ -6,14 +6,14 @@ import { Button, Tooltip, Accordion, AccordionItem, Spinner, Input, Link, Separa
 import SwiperCard from '../../../components/swiper-card/SwiperCard';
 import useSWR from 'swr'
 import { FETCHER, resolveProcessStatusRequest } from '../api-endpoints';
-import { getSettingsValue } from '../options-handler';
+import { getSettingsValue } from '../../../utils/options-handler';
 import { filesize } from "filesize";
 import humanizeDuration from 'humanize-duration';
 import { useEffect, useState } from 'react';
 import { MeshGradient } from '@mesh-gradient/react'
 import Image from 'next/image';
 import CliEntry from '../../../components/cli-entry/CliEntry';
-import { CliPrefixes, getDomainInformation } from '../swiper-utils';
+import { CliPrefixes, getDomainInformation } from '../../../utils/swiper-utils';
 import { ReasonPhrases, StatusCodes } from 'http-status-codes';
 import * as changeCase from "change-case";
 import dayjs from 'dayjs';

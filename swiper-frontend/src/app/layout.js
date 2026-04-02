@@ -3,7 +3,7 @@ import "./globals.css";
 import { Suspense } from 'react';
 import SwiperNavbar from "../../components/navbar/Navbar";
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
-import ClientInit from './client-init';
+import ClientInit from '../../utils/client-init';
 
 const inter = Inter({ subsets: ["latin"] });
 const fira_mono = Fira_Mono({ weight: "400", subsets: ["latin"] });
