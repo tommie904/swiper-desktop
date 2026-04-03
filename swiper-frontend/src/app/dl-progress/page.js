@@ -9,6 +9,7 @@ import { FETCHER, resolveProcessStatusRequest } from '../api-endpoints';
 import { getSettingsValue } from '../../../utils/options-handler';
 import { filesize } from "filesize";
 import humanizeDuration from 'humanize-duration';
+import { useRef } from 'react';
 import { useEffect, useState } from 'react';
 import { MeshGradient } from '@mesh-gradient/react'
 import Image from 'next/image';
@@ -19,8 +20,12 @@ import * as changeCase from "change-case";
 import dayjs from 'dayjs';
 
 const DLProgressPage = ({ tokenId = 'fc14c90f-5005-49fd-946c-048ae6bc84a7', favicon = '', hostname }) => {
-    // Data fetching
-    const { data, error, isLoading } = useSWR(resolveProcessStatusRequest(tokenId), FETCHER, { refreshInterval: 1000 })
+    const isTerminal = (d) => d?.message?.status?.toLowerCase()?.includes('processed') || d?.message?.expired
+    const { data, error, isLoading } = useSWR(
+        resolveProcessStatusRequest(tokenId),
+        FETCHER,
+        { refreshInterval: (d) => isTerminal(d) ? 0 : 1000 }
+    )
 
     // States
     const [domainInfo, setDomainInfo] = useState()

@@ -6,6 +6,7 @@ const bodyParser = require('body-parser');
 const { StatusModel, StatsModel } = require('../../../objects/schemas');
 const { formatResponse } = require('../../../utils/response');
 const { StatusCodes, ReasonPhrases } = require('http-status-codes');
+const { getCachedStatus, setCachedStatus } = require('../../../utils/redis');
 
 // Define express
 var app = express();
@@ -13,13 +14,16 @@ const router = express.Router();
 router.get('/processing/status/:tokenId', async (req, res) => {
     const tokenId = req?.params?.tokenId
     try {
-        // Fetch from MongoDB and return the JSON associated with the tokenId
+        // Check Redis cache first
+        const cached = await getCachedStatus(tokenId)
+        if (cached) return formatResponse(res, StatusCodes.OK, cached)
 
-        // Get model
-        const statusObject = await StatusModel.findOne({ tokenId: tokenId })
+            // Get the model
+            const statusObject = await StatusModel.findOne({ tokenId: tokenId })
 
-        // Validate
         if (statusObject) {
+            // Cache when found
+            await setCachedStatus(tokenId, statusObject)
             formatResponse(res, StatusCodes.OK, statusObject)
         } else {
             formatResponse(res, StatusCodes.NOT_FOUND, ReasonPhrases.NOT_FOUND)

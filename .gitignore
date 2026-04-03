@@ -10,3 +10,5 @@ swiper-backend/node_modules
 swiper-frontend/node_modules
 node_modules
 swiper-frontend/.next
+swiper-backend/.bin
+.DS_Store

@@ -3,6 +3,17 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const fs = require('node:fs');
 const fs_promise = require('node:fs').promises;
+const { z } = require('zod');
+const rateLimit = require('express-rate-limit');
+const Bull = require('bull');
+
+require('dotenv').config()
+const BUCKET_NAME = process.env.BUCKET_NAME
+const SIGNED_URL_EXPIRATION_SECONDS = process.env.SIGNED_URL_EXPIRATION_SECONDS
+
+const mediaProcessingQueue = new Bull('mediaProcessingQueue', {
+    redis: process.env.REDIS_URL || 'redis://localhost:6379'
+})
 
 // S3
 const {
@@ -24,21 +35,129 @@ const { generateUUID } = require('../../../utils/random');
 const { dlpDownload } = require('../../../utils/yt-dlp');
 const { ProcessingPhrases } = require('../../../objects/status_definitions');
 const { YTDLPTitleFormats, TitleFormatMapping } = require('../../../objects/dlp_definitions');
+const { invalidateCachedStatus } = require('../../../utils/redis');
 
-// Environment variables
-require('dotenv').config()
-const BUCKET_NAME = process.env.BUCKET_NAME
-const SIGNED_URL_EXPIRATION_SECONDS = process.env.SIGNED_URL_EXPIRATION_SECONDS
+// Zod schema for request body
+const processSchema = z.object({
+    inputURL: z.string().url().refine(u => /^https?:\/\//i.test(u), { message: 'Only http/https URLs are allowed' }),
+    downloadOptions: z.object({
+        height: z.number().int().positive().optional(),
+        preferredCodec: z.enum(['libx264', 'libx265', 'libvpx-vp8', 'libvpx-vp9']).optional(),
+        videoExtension: z.enum(['mp4', 'webm', 'mpeg']).optional(),
+        audioCodec: z.enum(['opus', 'flac', 'aac', 'vorbis']).optional(),
+        audioExtension: z.enum(['mp3', 'm4a', 'webm', 'wav', 'ogg', 'flac']).optional(),
+        titleFormat: z.enum(['normal', 'nerdy', 'pretty', 'shortened']).optional(),
+        videoUnmuted: z.boolean().optional(),
+        embedMetadata: z.boolean().optional(),
+        audioOnly: z.boolean().optional(),
+        disablePostProcessing: z.boolean().optional(),
+        audioQuality: z.number().int().min(0).max(10).optional(),
+    }).optional(),
+});
+
+// Rate limiter per ip
+const processRateLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (req, res) => formatResponse(res, 429, 'Too many requests, please slow down.'),
+});
+
+// Sqids 
+const Sqids = require('sqids').default
+const sqids = new Sqids({
+    alphabet: 'FxnXM1kBN6cuhsAvjW3Co7l2RePyY8DwaU04Tzt9fHQrqSVKdpimLGIJOgb5ZE',
+})
 
 // AWS S3 Object
-const s3Client = new S3Client({
+const s3Client = new S3Client({});
 
-});
+// Queue events
+mediaProcessingQueue.process(async (job) => {
+    const { tokenId, inputURL, options } = job.data
+    const processingEntry = await StatusModel.findOne({ tokenId })
+    if (!processingEntry) throw new Error(`No entry found for tokenId ${tokenId}`)
+
+    await processingEntry.updateOne({ status: ProcessingPhrases.PROCESSING })
+
+    const downloadResponse = await dlpDownload(tokenId, inputURL, null, options)
+
+    if (!downloadResponse?.localPath) {
+        await processingEntry.updateOne({ status: ProcessingPhrases.FAILED, expired: true, expirationDate: new Date() })
+        await invalidateCachedStatus(tokenId)
+        return
+    }
+
+    const s3Key = `${tokenId}/${downloadResponse.videoName}`
+    const fileContent = fs.createReadStream(downloadResponse.localPath)
+    const fileStats = fs.statSync(downloadResponse.localPath)
+    await s3Client.send(new PutObjectCommand({
+        ContentLength: fileStats.size,
+        Bucket: BUCKET_NAME,
+        Key: s3Key,
+        Body: fileContent,
+    }))
+
+    await fs_promise.unlink(downloadResponse.localPath)
+
+    const getCommand = new GetObjectCommand({ Bucket: BUCKET_NAME, Key: s3Key })
+    const expDate = new Date()
+    expDate.setSeconds(expDate.getSeconds() + Number(SIGNED_URL_EXPIRATION_SECONDS))
+    const presignedUrl = await getSignedUrl(s3Client, getCommand, { expiresIn: Number(SIGNED_URL_EXPIRATION_SECONDS) })
+
+    await processingEntry.updateOne({
+        status: ProcessingPhrases.COMPLETED,
+        downloadURL: presignedUrl,
+        thumbnailUrl: '',
+        mediaTitle: downloadResponse?.fileInfo?.mediaTitle,
+        uploadDate: null,
+        expirationDate: expDate,
+        mediaLength: Number(downloadResponse?.fileInfo?.mediaLength || 0),
+        fileSize: Number(downloadResponse?.fileInfo?.fileSize || 0),
+        fileCodec: downloadResponse?.fileInfo?.fileCodec,
+        fileType: downloadResponse?.fileInfo?.fileType,
+        fileName: downloadResponse?.videoName,
+        fileFormat: downloadResponse?.fileInfo?.fileFormat,
+    })
+    await invalidateCachedStatus(tokenId)
+
+    try {
+        const today = new Date().toISOString().slice(0, 10)
+        const hour = String(new Date().getHours())
+        const fileSize = Number(downloadResponse?.fileInfo?.fileSize || 0)
+        let statsDoc = await StatsModel.findOne()
+        if (!statsDoc) statsDoc = await StatsModel.create({})
+        const newTotal = statsDoc.totalDownloads + 1
+        const newBytes = statsDoc.totalBytesDownloaded + fileSize
+        statsDoc.totalDownloads = newTotal
+        statsDoc.totalBytesDownloaded = newBytes
+        statsDoc.averageBytesPerDownload = newBytes / newTotal
+        statsDoc.downloadsByDay = statsDoc.downloadsByDay || new Map()
+        statsDoc.downloadsByDay.set(today, (statsDoc.downloadsByDay.get(today) || 0) + 1)
+        statsDoc.downloadsByHour = statsDoc.downloadsByHour || new Map()
+        statsDoc.downloadsByHour.set(hour, (statsDoc.downloadsByHour.get(hour) || 0) + 1)
+        statsDoc.updatedAt = new Date()
+        await statsDoc.save()
+    } catch (statsErr) {
+        console.error('Failed to update stats:', statsErr)
+    }
+})
+
+mediaProcessingQueue.on('failed', async (job, err) => {
+    console.error(`Job ${job.id} failed:`, err)
+    const { tokenId } = job.data
+    const processingEntry = await StatusModel.findOne({ tokenId })
+    if (processingEntry) {
+        await processingEntry.updateOne({ status: ProcessingPhrases.FAILED, expired: true, expirationDate: new Date() })
+        await invalidateCachedStatus(tokenId)
+    }
+})
 
 // Define express
 var app = express();
 const router = express.Router();
-router.post('/processing/process', async (req, res) => {
+router.post('/processing/process', processRateLimiter, async (req, res) => {
     // Begin processing and return a 200 if processing has started
     // Generate a token ID for later use
     // Update the MongoDB entry as the video is processed, so the status endpoint can fetch from it
@@ -46,22 +165,19 @@ router.post('/processing/process', async (req, res) => {
     // Delete all data after a set amount of time (probably like an hour)
     // Don't delete the MongoDB entry though, just mark it as completed
 
-    try {
-        var inputURL = req?.body?.inputURL
-        var downloadOptions = req?.body?.downloadOptions
-        // inputURL = 'https://www.youtube.com/watch?v=_ciOZ_9iu1k'
-        const tokenId = generateUUID()
+    let processingEntry = null;
 
-        // Receipt object
-        const receipt = {
-            tokenId: tokenId
+    try {
+        const parsed = processSchema.safeParse(req.body)
+        if (!parsed.success) {
+            return formatResponse(res, StatusCodes.BAD_REQUEST, parsed.error.flatten().fieldErrors)
         }
 
-        // Return the receipt (with tokenID in it)
-        formatResponse(res, StatusCodes.OK, receipt)
+        const inputURL = parsed.data.inputURL
+        const downloadOptions = parsed.data.downloadOptions
+        const tokenId = sqids.encode([Date.now(), Math.floor(Math.random() * 1000000)])
 
-        // Options object
-        var options = {
+        const options = {
             height: 1080,
             preferredCodec: 'libx264',
             videoUnmuted: true,
@@ -72,98 +188,27 @@ router.post('/processing/process', async (req, res) => {
             audioExtension: 'm4a',
             audioOnly: false,
             audioQuality: 0,
-            disablePostProcessing: false
+            disablePostProcessing: false,
+            ...(downloadOptions ?? {}),
         }
+        options.titleFormat = TitleFormatMapping[options.titleFormat] ?? options.titleFormat
 
-        // Fetch and replace if avaliable
-        if (downloadOptions != null || !isEmpty(downloadOptions))
-            // Set to found settings
-            options = downloadOptions
+        processingEntry = new StatusModel({ tokenId, originalURL: inputURL, expired: false, downloadURL: null, status: ProcessingPhrases.QUEUED })
+        await processingEntry.save()
 
-        // Check if options is avaliable
-        if(!options)
-            return formatResponse(res, StatusCodes.BAD_REQUEST, "There's no options provided.")
+        const queueTimeout = new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('Queue unavailable — Redis may be down')), 5000)
+        )
+        await Promise.race([mediaProcessingQueue.add({ tokenId, inputURL, options }), queueTimeout])
 
-        // Fix settings before starting operation
-        options.titleFormat = TitleFormatMapping[options.titleFormat];
-
-        // Create a mongoDB entry and start processing job if successful
-        const processingEntry = new StatusModel({ tokenId: tokenId, originalURL: inputURL, expired: false, downloadURL: null, status: ProcessingPhrases.QUEUED });
-        processingEntry.save().then(async () => {
-            await processingEntry.updateOne({ status: ProcessingPhrases.PROCESSING })
-            try {
-                await dlpDownload(tokenId, inputURL, null, options)
-                    .then(async (downloadResponse) => {
-                        if (downloadResponse.localPath) {
-                            // Send the file to our S3 bucket
-                            var s3Key = `${tokenId.toString()}/${downloadResponse.videoName}`
-                            var putCommand = null
-                            var getCommand = null
-                            var presignedUrl = null
-                            var fileContent = fs.createReadStream(downloadResponse.localPath)
-                            var fileStats = fs.statSync(downloadResponse.localPath)
-                            await s3Client.send(
-                                putCommand = new PutObjectCommand({
-                                    ContentLength: fileStats.size,
-                                    Bucket: BUCKET_NAME,
-                                    Key: s3Key,
-                                    Body: fileContent,
-                                }))
-                                .catch(async (ex) => {
-                                    // Expire the entry and put a failed status
-                                    console.log(ex)
-                                    await processingEntry.updateOne({ status: ProcessingPhrases.FAILED, expired: true })
-                                });
-
-                            // Get object command
-                            getCommand = new GetObjectCommand({
-                                Bucket: BUCKET_NAME,
-                                Key: s3Key
-                            });
-
-                            console.log('File uploaded successfully!')
-                            await fs_promise.unlink(downloadResponse.localPath)
-
-                            // [ PROCESSING COMPLETED ] Update with signed url and status 
-                            let expDate = new Date();
-                            expDate.setSeconds(expDate.getSeconds() + process.env.SIGNED_URL_EXPIRATION_SECONDS)
-                            presignedUrl = await getSignedUrl(s3Client, getCommand, { expiresIn: SIGNED_URL_EXPIRATION_SECONDS });
-                            await processingEntry.updateOne({ 
-                                status: ProcessingPhrases.COMPLETED, 
-                                downloadURL: presignedUrl,
-                                thumbnailUrl: '',
-                                mediaTitle: downloadResponse?.fileInfo?.mediaTitle,
-                                uploadDate: null, 
-                                expirationDate: expDate,
-                                mediaLength: Number(downloadResponse?.fileInfo?.mediaLength || 0), 
-                                fileSize: Number(downloadResponse?.fileInfo?.fileSize || 0), 
-                                fileCodec: downloadResponse?.fileInfo?.fileCodec,
-                                fileType: downloadResponse?.fileInfo?.fileType,
-                                fileName: downloadResponse?.videoName,
-                                fileFormat: downloadResponse?.fileInfo?.fileFormat,
-                            })
-                        } else {
-                            // Expire the entry and put a failed status
-                            await processingEntry.deleteOne()
-                            // await processingEntry.updateOne({ status: ProcessingPhrases.FAILED, expired: true })
-                        }
-                    })
-                    .catch(async (ex) => {
-                        /*console.error(ex)
-                        await processingEntry.updateOne({ status: ProcessingPhrases.FAILED, expired: true })
-                        formatResponse(res, StatusCodes.INTERNAL_SERVER_ERROR, "There was an error with the processing request.")*/
-                        throw new Error(ex)
-                    })
-            } catch (ex) {
-                // console.error(ex)
-                await processingEntry.updateOne({ status: ProcessingPhrases.FAILED, expired: true })
-                formatResponse(res, StatusCodes.INTERNAL_SERVER_ERROR, "There was an error with the processing request.")
-            }
-        });
+        formatResponse(res, StatusCodes.OK, { tokenId })
     } catch (ex) {
-        // Create a mongoDB entry and return the tokenID
-        formatResponse(res, StatusCodes.INTERNAL_SERVER_ERROR, "Couldn't process your video, please try again later.")
-        // console.error(ex)
+        console.error(ex)
+        if (processingEntry) {
+            await processingEntry.updateOne({ status: ProcessingPhrases.FAILED, expired: true, expirationDate: new Date() })
+            await invalidateCachedStatus(processingEntry.tokenId)
+        }
+        formatResponse(res, StatusCodes.INTERNAL_SERVER_ERROR, 'Could not queue your request, please try again.')
     }
 });
 

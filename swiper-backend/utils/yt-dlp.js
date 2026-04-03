@@ -42,14 +42,20 @@ async function execAwait(cmd) {
 }
 
 async function executeYTDLP(args) {
-    const execCode = await execAwait(`${YTDLP_LOCATION} ${args}`)
-    return new Promise((resolve, reject) => {
-        if (execCode > -1) {
-            resolve();
-        } else {
+    try {
+        const execCode = await execAwait(`${YTDLP_LOCATION} ${args}`)
+        return new Promise((resolve, reject) => {
+            if (execCode > -1) {
+                resolve();
+            } else {
+                reject()
+            }
+        });
+    }catch(ex) {
+        return new Promise((resolve, reject) => {
             reject()
-        }
-    });
+        });
+    }
 }
 
 // TODO : videoFormat will be an object with codec and extension name for the values
@@ -237,28 +243,32 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
         var new_video = ffmpeg(downloadResponse.localPath)
 
         // FFProbe the file and return key information about the file
-        new_video.ffprobe(function (err, data) {
-            // Verify data exists
-            if (!data) {
-                console.log(err)
-                return
-            }
+        await new Promise((resolve) => {
+            new_video.ffprobe(function (err, data) {
+                // Verify data exists
+                if (!data) {
+                    console.log(err)
+                    return resolve()
+                }
 
-            // Populate needed data for processing
-            var stream = data.streams[0]
-            var codecType = stream.codec_type
-            var height = stream.height
-            fileType = codecType
-            actualHeight = height
+                // Populate needed data for processing
+                var stream = data.streams[0]
+                var codecType = stream.codec_type
+                var height = stream.height
+                fileType = codecType
+                actualHeight = height
 
-            // Populate data for the response
-            var codecName = stream.codec_long_name
-            var duration = !isNaN(stream.duration) ?? stream.duration ? stream.tags.DURATION : -1
-            downloadResponse.fileInfo.fileCodec = codecName
-            downloadResponse.fileInfo.mediaLength = duration
-            downloadResponse.fileInfo.fileType = codecType
-            downloadResponse.fileInfo.fileHeight = height
-        });
+                // Populate data for the response
+                var codecName = stream.codec_long_name
+                var duration = !isNaN(stream.duration) ?? stream.duration ? stream.tags.DURATION : -1
+                downloadResponse.fileInfo.fileCodec = codecName
+                downloadResponse.fileInfo.mediaLength = duration
+                downloadResponse.fileInfo.fileType = codecType
+                downloadResponse.fileInfo.fileHeight = height
+
+                resolve()
+            });
+        })
 
         // Delete the temp file
         await fs.unlink(temp_ffmpeg_data)

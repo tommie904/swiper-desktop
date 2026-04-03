@@ -2,10 +2,14 @@
     "navEndpoints": {
         "downloader": "/",
         "settings": "/settings",
-        "serviceStatus": "/server-status",
+        "serviceStatus": "/stats",
         "about": "/about"
     },
     "paramNames": {
         "tokenId": "TOKENID"
-    }
+    },
+    "githubUrl": "https://github.com/tommie904/swiper-downloader",
+    "portfolioUrl": "https://uzoekume.vercel.app/",
+    "frontendVersion": "2026-04-03",
+    "backendVersion": "2026-04-03"
 }

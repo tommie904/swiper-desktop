@@ -62,7 +62,7 @@
   --warning-foreground: oklch(21.03% 0.0059 46.68);
 
   /* Border Radius */
-  --radius: 1rem;
+  --radius: .5rem;
   --field-radius: 0.5rem;
 
   /* Font Family */
@@ -110,10 +110,13 @@
   width: 100vw;
   height: 100vh;
   padding: var(--padding);
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 .swiper-card {
-  border-radius: var(--radius);
+  /*border-radius: var(--radius);*/
   background: var(--card-bg);
   backdrop-filter: blur(var(--blur-radius));
   -webkit-backdrop-filter: blur(var(--blur-radius));
@@ -122,7 +125,7 @@
   padding: var(--padding);
 }
 
-.swpr-div-style {
+.swiper-style {
   /*border-radius: var(--global-radius);*/
   background: var(--card-bg);
   backdrop-filter: blur(var(--blur-radius));

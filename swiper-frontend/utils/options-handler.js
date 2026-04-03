@@ -1,3 +1,5 @@
+import { STATIC_SWIPER_ENDLPOINTS } from "../src/app/api-endpoints";
+
 const settingsName = 'swiper-user-settings'
 
 const defaultSettings = {
@@ -12,7 +14,10 @@ const defaultSettings = {
     audioOnly: false,
     audioQuality: 0,
     disablePostProcessing: false,
-    autoDownload: true
+    autoDownload: true,
+    downloadHistory: [],
+    inputUrl: 'https://www.youtube.com/',
+    maxHistoryLength: 12
 }
 
 export async function verifyExistance() {
@@ -42,13 +47,34 @@ export async function modifySettings(key, value) {
 
     // Modify
     var settingsObject = localStorage.getItem(settingsName)
-    if(settingsObject){
+    if (settingsObject) {
         var settings = JSON.parse(settingsObject)
         var clone = settings
         clone[key] = value
-        localStorage.setItem(settingsName, 
+        localStorage.setItem(settingsName,
             JSON.stringify(clone)
         )
+    }
+}
+
+// Wrapper for adding to the history
+export async function appendToHistory(tokenId) {
+    try {
+        // add
+        let modified = getSettingsValue('downloadHistory')
+        let maxHistoryLength = getSettingsValue('maxHistoryLength')
+        modified.unshift(tokenId)
+
+        // keep history length
+        if(modified.length > maxHistoryLength) 
+            modified.slice(0, maxHistoryLength)
+
+        modifySettings(
+            'downloadHistory',
+            modified
+        )
+    } catch (ex) {
+        //console.error(ex)
     }
 }
 
@@ -60,8 +86,8 @@ export function getSettingsValue(key) {
     // Modify
     var settingsObject = localStorage.getItem(settingsName)
     settingsObject = JSON.parse(settingsObject)
-    console.log(settingsObject)
-    if(settingsObject){
+    //console.log(settingsObject)
+    if (settingsObject) {
         return settingsObject[key]
     }
     return defaultSettings[key];
@@ -73,7 +99,7 @@ export async function getSettingsObject() {
 
     // Modify
     var settingsObject = localStorage.getItem(settingsName)
-    if(settingsObject){
+    if (settingsObject) {
         //alert(JSON.stringify(settingsObject))
         return JSON.parse(settingsObject)
     }

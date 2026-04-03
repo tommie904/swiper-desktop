@@ -1,6 +1,9 @@
 // Variables
 const PORT = 2900
 
+// Environment variables (must be first so all modules see the values)
+require('dotenv').config()
+
 // Libraries
 const { StatusCodes } = require('http-status-codes');
 const { formatResponse } = require('./utils/response');
@@ -17,10 +20,6 @@ const corsOptions = {
     credentials: true,
     optionSuccessStatus: 200
 }
-
-// Environment variables
-require('dotenv').config()
-const MONGO_CONNECTION = process.env.MONGO_CONNECTION_STRING
 
 // Define express
 var app = express();
@@ -55,6 +54,16 @@ var server = app.listen(PORT, async () => {
     await run().catch(console.dir);
     logger.info(`swiper-backend started on port ${PORT}`)
 })
+
+// Catch any promise rejection that wasn't handled locally — prevents Node from crashing the process
+process.on('unhandledRejection', (reason, promise) => {
+    logger.error({ reason, promise }, 'unhandledRejection — a promise rejected without a catch');
+});
+
+// Catch any synchronous throw that escaped all try/catch blocks
+process.on('uncaughtException', (err) => {
+    logger.error(err, 'uncaughtException — recovering and continuing');
+});
 
 // Exit event 
 process.on('SIGINT', function () {

@@ -1,27 +1,36 @@
 'use client'
 
 import './globals.css'
-import { Modal, ModalBackdrop, ModalBody, ModalContainer, ModalDialog, Button, Separator, InputGroup, Radio, RadioGroup, Accordion, IconChevronDown, Link } from '@heroui/react';
+import { Modal, ModalBackdrop, ModalBody, ModalContainer, ModalDialog, Button, Separator, InputGroup, Radio, RadioGroup, Accordion, IconChevronDown, Link, Description, ScrollShadow, Tooltip } from '@heroui/react';
 import SwiperCard from '../../components/swiper-card/SwiperCard';
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { STATIC_SWIPER_ENDLPOINTS } from './api-endpoints';
 import DLProgressPage from './dl-progress/page';
-import { getSettingsObject, getSettingsValue, modifySettings } from '../../utils/options-handler';
+import { appendToHistory, getSettingsObject, getSettingsValue, modifySettings } from '../../utils/options-handler';
 import SwiperData from './data.json'
 import { useQueryState } from 'nuqs'
 import { getDomainInformation } from '../../utils/swiper-utils';
+import HistoryEntry from '../../components/history-entry/HistoryEntry.js';
 
 const DownloaderPage = () => {
     // States
-    const [inputURL, setInputURL] = useState('https://youtube.com/')
+    const [inputURL, setInputURL] = useState('https://youtube.com/') // default 
     const [isProcessingDisabled, setProcessingDisabled] = useState(getSettingsValue('disablePostProcessing'));
     const [faviconURL, setFaviconURL] = useState('')
     const [hostname, setHostname] = useState('')
     const [receipt, setReceipt] = useState('')
+    const [downloadHistory, setDownloadHistory] = useState([])
 
     // Params
     const [tokenIdParam, settokenIdParam] = useQueryState(SwiperData['paramNames']['tokenId'])
+
+    // Restore saved input URL and download history from localStorage after hydration
+    useEffect(() => {
+        const saved = getSettingsValue('inputUrl')
+        if (saved) setInputURL(saved)
+        setDownloadHistory(getSettingsValue('downloadHistory') ?? [])
+    }, [tokenIdParam])
 
     // Use the duckduckgo trick for fetching favicons and auto-resolve URL
     useEffect(() => {
@@ -35,6 +44,7 @@ const DownloaderPage = () => {
             const resolvedDomain = getDomainInformation(inputURL)
             setFaviconURL(resolvedDomain.favicon)
             setHostname(resolvedDomain.name)
+            modifySettings('inputUrl', inputURL)
         } catch (ex) {
             setFaviconURL('')
         }
@@ -60,9 +70,14 @@ const DownloaderPage = () => {
         fetch(STATIC_SWIPER_ENDLPOINTS.processRequest, fetchOptions)
             .then(response => response.json())
             .then(data => {
-                console.log(data)
+                //console.log(data)
                 setReceipt(data?.message)
-                settokenIdParam(data?.message?.tokenId)
+                const newTokenId = data?.message?.tokenId
+                settokenIdParam(newTokenId)
+                if (newTokenId) {
+                    appendToHistory(newTokenId)
+                    setDownloadHistory(prev => [...prev, newTokenId])
+                }
             });
     }
 
@@ -73,12 +88,19 @@ const DownloaderPage = () => {
     }
 
     return (
-        <div className="page-body justify-center self-center flex flex-col gap-4 h-screen px-28">
+        <div className="page-body justify-center self-center flex flex-row gap-4 h-screen" style={{
+            flexDirection: downloadHistory.length >= 1 ? 'row' : 'column'
+        }}>
+            <title>Swiper</title>
+            <meta
+                name="description"
+                content="Fetch media from your designated website" />
+
             {/* Progress modal */}
             <Modal isOpen={tokenIdParam != null} onOpenChange={(isOpen) => { if (!isOpen) settokenIdParam(null) }}>
                 <Modal.Backdrop variant='blur'>
                     <Modal.Container size='xl' placement='bottom' >
-                        <Modal.Dialog className='transition-all p-0 w-188 swpr-div-style'>
+                        <Modal.Dialog className='transition-all p-0 w-188 swiper-style'>
                             <Modal.CloseTrigger slot="close" className='z-50 bg-transparent' />
                             <Modal.Body className='p-0 m-0'>
                                 <DLProgressPage tokenId={tokenIdParam} hostname={hostname} favicon={faviconURL} />
@@ -89,7 +111,7 @@ const DownloaderPage = () => {
             </Modal>
 
             {/* Main body */}
-            <SwiperCard title={'Downloader'} subtext={'Fetch media from your designated website'}>
+            <SwiperCard className={'w-full'} title={'Downloader'} subtext={'Fetch media from your designated website'}>
                 <div className='flex flex-col gap-1'>
                     <InputGroup fullWidth>
                         {faviconURL.length > 0 &&
@@ -99,10 +121,15 @@ const DownloaderPage = () => {
                         }
                         <InputGroup.Input
                             value={inputURL}
-                            onChange={(e) => setInputURL(e.target.value)}
+                            className={'swiper-style'}
+                            aria-label='url input field'
+                            onChange={(e) => {
+                                setInputURL(e.target.value)
+                                localStorage.setItem('swiper-input-url', e.target.value)
+                            }}
                         />
                         <InputGroup.Suffix>
-                            <Button variant='light' className='fg-white p-2' onPress={pasteFromBoard}>Paste</Button>
+                            <Button variant='light' className='fg-white p-2 bg-transparent' onPress={pasteFromBoard}>Paste</Button>
                         </InputGroup.Suffix>
                     </InputGroup>
                     <p className='text-xs opacity-50'>Enter the URL to the media you want to download</p>
@@ -123,34 +150,36 @@ const DownloaderPage = () => {
                         <Radio.Content>Audio<br /><span className='text-xs opacity-50'>Prefer to fetch in audio format</span></Radio.Content>
                     </Radio>
                 </RadioGroup>
-                <Button variant='secondary' id='dl-button' className='mt-6 -mb-4 flex justify-center items-center flex-row-reverse w-full' onPress={sendRequest}>Fetch</Button>
+
+                {/* little message letting the user know that no post processing means it disables the ability to use the radio toggles */}
+                {getSettingsValue('disablePostProcessing') == true &&
+                    <Description className='mt-2'>Post-processing is disabled, you can't select the above options until you enable it again.</Description>
+                }
+
+                <Tooltip>
+                    <Tooltip.Trigger>
+                        <Button variant='outline' id='dl-button' className='mt-6 -mb-4 flex justify-center items-center flex-row-reverse w-full swiper-style bottom-0' onPress={sendRequest}>Fetch</Button>
+                    </Tooltip.Trigger>
+                    <Tooltip.Content>Download media from the entered URL</Tooltip.Content>
+                </Tooltip>
             </SwiperCard>
 
             {/* logs and statuses */}
-            <SwiperCard className='w-full max-h-128 swpr-div-style rounded-md' title={"Download History"} subtext={"Locally saved download history"}>
-                <Accordion>
-                    <Accordion.Item key={0} className={"rounded-md"}>
-                        <Accordion.Heading>
-                            <Accordion.Trigger>
-                                {false ? (
-                                    <span className="mr-3 size-4 shrink-0 text-muted">{/* ICON */}</span>
-                                ) : null}
-                                <div className='flex flex-col gap-1'>
-                                    <p className=' font-bold'>File name.mp4 • session-id-blah-blah-blah</p>
-                                    <p className='opacity-35 text-red-500'>Status, Expired 2 days ago.</p>
-                                </div>
-                                <Accordion.Indicator>
-                                    <IconChevronDown />
-                                </Accordion.Indicator>
-                            </Accordion.Trigger>
-                        </Accordion.Heading>
-                        <Accordion.Panel>
-                            <Accordion.Body className='flex flex-col gap-2'>
-                                <Link>Download url</Link>
-                            </Accordion.Body>
-                        </Accordion.Panel>
-                    </Accordion.Item>
-                </Accordion>
+            <SwiperCard style={{
+                height: downloadHistory.length >= 1 ? '30.5rem' : '12rem',
+                maxHeight: downloadHistory.length >= 1 ? '30.5rem' : '12rem'
+                }} className='w-full swiper-style rounded-md' title={"Download History"} subtext={"Locally saved download history"}>
+                <ScrollShadow>
+                    {downloadHistory.length >= 1 ?
+                    <Accordion>
+                        {downloadHistory.slice(0, getSettingsValue('maxHistoryLength')).map((v, i) => (
+                            <HistoryEntry tokenId={v} key={i} />
+                        ))}
+                    </Accordion>
+                    :
+                    <Description>There's no download history avaliable right now. Begin downloading to populate this log.</Description>
+                }
+                </ScrollShadow>
             </SwiperCard>
         </div>
     );

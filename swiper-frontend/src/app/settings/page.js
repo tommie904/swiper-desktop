@@ -2,24 +2,36 @@
 
 import './settings.css'
 import '../globals.css'
-import { Tabs, TabList, Tab, TabPanel, Switch, Select, ListBox, ListBoxItem } from '@heroui/react';
+import { Tabs, TabList, Tab, TabPanel, Switch, Select, ListBox, ListBoxItem, NumberField } from '@heroui/react';
 import SwiperCard from '../../../components/swiper-card/SwiperCard';
 import { getSettingsValue, modifySettings } from '../../../utils/options-handler';
 import { getCompatibleVideoExtensions, getCompatibleAudioExtensions } from '../../../utils/codec-compat';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 const SettingsPage = () => {
-    // Boolean states
-    const [useMetadata, setUseMetadata] = useState(getSettingsValue('embedMetadata'));
-    const [isProcessingDisabled, setProcessingDisabled] = useState(getSettingsValue('disablePostProcessing'));
-    const [isVideoUnmuted, setVideoUnmuted] = useState(getSettingsValue('videoUnmuted'));
-    const [autoDownload, setAutoDownload] = useState(getSettingsValue('autoDownload'));
+    // Boolean states — initialised with defaults to match server render, then hydrated from localStorage
+    const [useMetadata, setUseMetadata] = useState(true);
+    const [isProcessingDisabled, setProcessingDisabled] = useState(false);
+    const [isVideoUnmuted, setVideoUnmuted] = useState(true);
+    const [autoDownload, setAutoDownload] = useState(true);
 
     // Codec/extension states for compatibility filtering
-    const [videoCodec, setVideoCodec] = useState(getSettingsValue('preferredCodec'));
-    const [audioCodec, setAudioCodec] = useState(getSettingsValue('audioCodec'));
-    const [videoExt, setVideoExt] = useState(getSettingsValue('videoExtension'));
-    const [audioExt, setAudioExt] = useState(getSettingsValue('audioExtension'));
+    const [videoCodec, setVideoCodec] = useState('libx264');
+    const [audioCodec, setAudioCodec] = useState('aac');
+    const [videoExt, setVideoExt] = useState('mp4');
+    const [audioExt, setAudioExt] = useState('m4a');
+
+    // Load persisted values from localStorage after hydration
+    useEffect(() => {
+        setUseMetadata(getSettingsValue('embedMetadata'));
+        setProcessingDisabled(getSettingsValue('disablePostProcessing'));
+        setVideoUnmuted(getSettingsValue('videoUnmuted'));
+        setAutoDownload(getSettingsValue('autoDownload'));
+        setVideoCodec(getSettingsValue('preferredCodec'));
+        setAudioCodec(getSettingsValue('audioCodec'));
+        setVideoExt(getSettingsValue('videoExtension'));
+        setAudioExt(getSettingsValue('audioExtension'));
+    }, []);
 
     // Preset data
     var presets = {
@@ -102,9 +114,13 @@ const SettingsPage = () => {
 
     return (
         <div className="page-body justify-center self-center flex flex-col gap-4 h-screen">
-            <SwiperCard title={'Settings'} subtext={'Configure the behavior of swiper'}>
+            <SwiperCard className={'w-full'} title={'Settings'} subtext={'Configure the behavior of swiper'}>
+                <title>Settings</title>
+                <meta
+                    name="description"
+                    content="Configure the bahavior of swiper" />
                 <Tabs variant='primary'>
-                    <TabList className='swpr-div-style'>
+                    <TabList className='swiper-style'>
                         <Tab id="general">General</Tab>
                         <Tab id="video" isDisabled={isProcessingDisabled}>Video</Tab>
                         <Tab id="audio" isDisabled={isProcessingDisabled}>Audio</Tab>
@@ -131,7 +147,7 @@ const SettingsPage = () => {
                                     defaultSelectedKey={getSettingsValue('titleFormat')}
                                     onSelectionChange={(key) => { modifySettings('titleFormat', String(key)) }}
                                 >
-                                    <Select.Trigger className={"swpr-div-style"}>
+                                    <Select.Trigger className={"swiper-style"}>
                                         <Select.Value placeholder="Select title format" />
                                         <Select.Indicator />
                                     </Select.Trigger>
@@ -141,6 +157,15 @@ const SettingsPage = () => {
                                         </ListBox>
                                     </Select.Popover>
                                 </Select>
+
+                                <p className='text-sm opacity-75'>Max history length</p>
+                                <NumberField defaultValue={getSettingsValue('maxHistoryLength')} minValue={1} maxValue={100} onChange={(v) => { modifySettings('maxHistoryLength', Number(v)) }}>
+                                    <NumberField.Group className={'swiper-style'}>
+                                        <NumberField.DecrementButton />
+                                        <NumberField.Input />
+                                        <NumberField.IncrementButton />
+                                    </NumberField.Group>
+                                </NumberField>
                             </div>
                         </div>
                     </TabPanel>
@@ -153,7 +178,7 @@ const SettingsPage = () => {
                                 defaultSelectedKey={String(getSettingsValue('height'))}
                                 onSelectionChange={(key) => { modifySettings('height', Number(key)) }}
                             >
-                                <Select.Trigger className={"swpr-div-style"}>
+                                <Select.Trigger className={"swiper-style"}>
                                     <Select.Value placeholder="Select video resolution" />
                                     <Select.Indicator />
                                 </Select.Trigger>
@@ -170,7 +195,7 @@ const SettingsPage = () => {
                                 defaultSelectedKey={getSettingsValue('preferredCodec')}
                                 onSelectionChange={handleVideoCodecChange}
                             >
-                                <Select.Trigger className={"swpr-div-style"}>
+                                <Select.Trigger className={"swiper-style"}>
                                     <Select.Value placeholder="Select video codec" />
                                     <Select.Indicator />
                                 </Select.Trigger>
@@ -187,7 +212,7 @@ const SettingsPage = () => {
                                 selectedKey={videoExt}
                                 onSelectionChange={(key) => { const ext = String(key); setVideoExt(ext); modifySettings('videoExtension', ext) }}
                             >
-                                <Select.Trigger className={"swpr-div-style"}>
+                                <Select.Trigger className={"swiper-style"}>
                                     <Select.Value placeholder="Select video extension" />
                                     <Select.Indicator />
                                 </Select.Trigger>
@@ -213,7 +238,7 @@ const SettingsPage = () => {
                                 defaultSelectedKey={getSettingsValue('audioCodec')}
                                 onSelectionChange={handleAudioCodecChange}
                             >
-                                <Select.Trigger className={"swpr-div-style"}>
+                                <Select.Trigger className={"swiper-style"}>
                                     <Select.Value placeholder="Select audio codec" />
                                     <Select.Indicator />
                                 </Select.Trigger>
@@ -230,7 +255,7 @@ const SettingsPage = () => {
                                 selectedKey={audioExt}
                                 onSelectionChange={(key) => { const ext = String(key); setAudioExt(ext); modifySettings('audioExtension', ext) }}
                             >
-                                <Select.Trigger className={"swpr-div-style"}>
+                                <Select.Trigger className={"swiper-style"}>
                                     <Select.Value placeholder="Select audio extension" />
                                     <Select.Indicator />
                                 </Select.Trigger>

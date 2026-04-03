@@ -11,6 +11,7 @@ export const audioCodecContainers = {
     'flac':   ['flac'],
     'aac':    ['m4a', 'mp4'],
     'vorbis': ['webm', 'ogg'],
+    'mp3': ['mp3', 'mpeg', 'avi'],
 }
 
 export function getCompatibleVideoExtensions(codec) {

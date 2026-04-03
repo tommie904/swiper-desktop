@@ -4,14 +4,20 @@ const bodyParser = require('body-parser');
 const { formatResponse } = require('../../../utils/response');
 const { dlpDownload } = require('../../../utils/yt-dlp');
 const { generateUUID } = require('../../../utils/random');
+const { StatsModel } = require('../../../objects/schemas');
 
 // Define express
 var app = express();
 const router = express.Router();
-router.get('/stats', (req, res) => {
-    // Use mongoDB and other services to return a JSON response of stats
-    // Total amount of space downloaded, videos downloaded in total, videos completed, videos processing
-    formatResponse(res, 200, 'yoooo')
+router.get('/stats', async (req, res) => {
+    try {
+        let stats = await StatsModel.findOne();
+        if (!stats) stats = new StatsModel();
+        formatResponse(res, 200, stats);
+    } catch (ex) {
+        console.error(ex);
+        formatResponse(res, 500, 'Failed to fetch stats.');
+    }
 });
 
 // Define version
