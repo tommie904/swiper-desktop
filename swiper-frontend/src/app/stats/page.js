@@ -20,8 +20,8 @@ const ServerStatusPage = () => {
                 {isLoading && <Spinner />}
                 {error && <p className='text-sm text-red-500'>Failed to fetch status.</p>}
                 {data?.message && Object.entries(data.message).map(([key, value], i) => (
-                    !key.toLowerCase().includes('id') &&
-                    <Label key={i}>{changeCase.capitalCase(key)}: {String(value)}</Label>
+                    (key.toLowerCase().includes('download') || key.toLowerCase().includes('update')) &&
+                    <Label key={i}>{changeCase.capitalCase(key)}: {typeof(value) != "object" ? String(value) : Object.values(value)[0]}</Label>
                 ))}
             </SwiperCard>
         </div>

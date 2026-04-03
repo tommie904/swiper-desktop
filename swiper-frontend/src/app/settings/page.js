@@ -15,6 +15,9 @@ const SettingsPage = () => {
     const [isVideoUnmuted, setVideoUnmuted] = useState(true);
     const [autoDownload, setAutoDownload] = useState(true);
 
+    // Select states
+    const [titleFormat, setTitleFormat] = useState('normal');
+
     // Codec/extension states for compatibility filtering
     const [videoCodec, setVideoCodec] = useState('libx264');
     const [audioCodec, setAudioCodec] = useState('aac');
@@ -27,6 +30,7 @@ const SettingsPage = () => {
         setProcessingDisabled(getSettingsValue('disablePostProcessing'));
         setVideoUnmuted(getSettingsValue('videoUnmuted'));
         setAutoDownload(getSettingsValue('autoDownload'));
+        setTitleFormat(getSettingsValue('titleFormat'));
         setVideoCodec(getSettingsValue('preferredCodec'));
         setAudioCodec(getSettingsValue('audioCodec'));
         setVideoExt(getSettingsValue('videoExtension'));
@@ -144,8 +148,9 @@ const SettingsPage = () => {
                                 <p className='text-sm opacity-75'>File name format</p>
                                 <Select
                                     fullWidth
-                                    defaultSelectedKey={getSettingsValue('titleFormat')}
-                                    onSelectionChange={(key) => { modifySettings('titleFormat', String(key)) }}
+                                    selectionMode='single'
+                                    selectedKey={titleFormat}
+                                    onSelectionChange={(key) => { const v = String(key); setTitleFormat(v); modifySettings('titleFormat', v) }}
                                 >
                                     <Select.Trigger className={"swiper-style"}>
                                         <Select.Value placeholder="Select title format" />

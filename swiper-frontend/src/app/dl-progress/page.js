@@ -19,12 +19,12 @@ import { ReasonPhrases, StatusCodes } from 'http-status-codes';
 import * as changeCase from "change-case";
 import dayjs from 'dayjs';
 
-const DLProgressPage = ({ tokenId = 'fc14c90f-5005-49fd-946c-048ae6bc84a7', favicon = '', hostname }) => {
-    const isTerminal = (d) => d?.message?.status?.toLowerCase()?.includes('processed') || d?.message?.expired
+const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
+    const isDone = (d) => d?.message?.status?.toLowerCase()?.includes('processed') || d?.message?.expired
     const { data, error, isLoading } = useSWR(
         resolveProcessStatusRequest(tokenId),
         FETCHER,
-        { refreshInterval: (d) => isTerminal(d) ? 0 : 1000 }
+        { refreshInterval: (d) => isDone(d) ? 0 : 1000, refreshWhenHidden: false }
     )
 
     // States
@@ -34,7 +34,8 @@ const DLProgressPage = ({ tokenId = 'fc14c90f-5005-49fd-946c-048ae6bc84a7', favi
     const [autoDownload] = useState(getSettingsValue('autoDownload'));
 
     // Flags
-    let hasSentFinalLogs = false
+    const hasSentFinalLogs = useRef(false)
+    const hasAutoDownloaded = useRef(false)
 
     // Add to the cli window
     const appendToCli = ({ prefix, className, content }) => {
@@ -75,7 +76,7 @@ const DLProgressPage = ({ tokenId = 'fc14c90f-5005-49fd-946c-048ae6bc84a7', favi
 
             // check if the download url is valid
             const dlRequest = await fetch(data?.message?.downloadURL)
-            if (!dlRequest?.ok || hasSentFinalLogs == true) {
+            if (!dlRequest?.ok || hasSentFinalLogs.current == true) {
                 if (data?.message?.downloadURL) {
                     appendToCli({ // notify that the url has expired
                         prefix: CliPrefixes.warning,
@@ -87,7 +88,10 @@ const DLProgressPage = ({ tokenId = 'fc14c90f-5005-49fd-946c-048ae6bc84a7', favi
             }
 
             // Send an auto download request
-            if (autoDownload) downloadURI(data?.message?.downloadURL)
+            if (autoDownload && hasAutoDownloaded.current == false) {
+                downloadURI(data?.message?.downloadURL)
+                hasAutoDownloaded.current = true
+            } 
 
             // Create logs for all key value pairs in the response
             for (const [key, value] of Object.entries(data?.message).toSorted()) {
@@ -107,7 +111,7 @@ const DLProgressPage = ({ tokenId = 'fc14c90f-5005-49fd-946c-048ae6bc84a7', favi
 
             })
 
-            hasSentFinalLogs = true
+            hasSentFinalLogs.current = true
             setIsValidUrl(true)
         }
 
