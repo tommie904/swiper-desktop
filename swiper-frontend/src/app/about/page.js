@@ -4,23 +4,28 @@ import { Button, ButtonGroup, Label, Link, Separator } from "@heroui/react";
 import './about.css'
 import '../globals.css'
 import SwiperCard from "../../../components/swiper-card/SwiperCard";
-import SwiperData from "../data.json"
+import SwiperData from "../programdata.json"
+import { useTranslations } from 'next-intl';
 
 const AboutPage = () => {
+    const t = useTranslations('About');
+    const tNav = useTranslations('Navbar');
+    const tCommon = useTranslations('Common');
+
     return (
         <div className="page-body justify-center self-center flex flex-col gap-4 h-screen">
-            <title>About</title>
+            <title>{tNav('about')}</title>
             <meta
                 name="description"
-                content="Learn more about swiper" />
-            <SwiperCard className={'w-full'} title={'About'} subtext={'Learn more about swiper'}>
+                content={t('metaDescription')} />
+            <SwiperCard className={'w-full'} title={tNav('about')} subtext={t('metaDescription')}>
                 <div className="flex flex-col gap-4">
-                    <Link variant="ghost" href={SwiperData.githubUrl} target="_blank" rel="noopener noreferrer" className="swiper-style">Source code (Github)</Link>
+                    <Link variant="ghost" href={SwiperData.githubUrl} target="_blank" rel="noopener noreferrer" className="swiper-style">{t('sourceCode')}</Link>
                     <Separator></Separator>
                     <div className="flex flex-col gap-1">
-                        <Label>Made by Uzo</Label>
-                        <Label isDisabled>Server version: {SwiperData.backendVersion}</Label>
-                        <Label isDisabled>UI version: {SwiperData.frontendVersion}</Label>
+                        <Label>{tCommon('madeBy')}</Label>
+                        <Label isDisabled>{t('serverVersion', { version: SwiperData.backendVersion })}</Label>
+                        <Label isDisabled>{t('uiVersion', { version: SwiperData.frontendVersion })}</Label>
                     </div>
                 </div>
             </SwiperCard>

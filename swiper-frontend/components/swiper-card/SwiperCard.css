@@ -8,8 +8,8 @@
 }
 
 #swiper-card {
-    min-width: 28rem;
+    min-width: 30rem;
     min-height: 10rem;
     transition: all 1s;
-    max-width: 32rem;
+    max-width: 36rem;
 }

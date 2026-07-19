@@ -1,4 +1,4 @@
-import { STATIC_SWIPER_ENDLPOINTS } from "../src/app/api-endpoints";
+import { STATIC_SWIPER_ENDLPOINTS, deleteRemoteFile } from "../src/app/api-endpoints";
 
 const settingsName = 'swiper-user-settings'
 
@@ -14,10 +14,22 @@ const defaultSettings = {
     audioOnly: false,
     audioQuality: 0,
     disablePostProcessing: false,
+    fallbackOnProcessingFailure: false,
     autoDownload: true,
     downloadHistory: [],
     inputUrl: 'https://www.youtube.com/',
-    maxHistoryLength: 12
+    maxHistoryLength: 12,
+    downloadDirectory: '', // empty means use the default (Downloads/swiper-downloads)
+    showNotifications: true,
+    downloadSubtitles: false,
+    subtitleLanguage: 'en',
+    embedChapters: false,
+    sponsorblockRemove: false,
+    rateLimit: '', // ex "2M", empty means unlimited
+    extraArgs: '', // raw extra yt-dlp flags, passed through as-is
+    privateMode: false, // when on, don't add new downloads to history and hide the history pane
+    hideHistoryPane: false, // always hide the history pane, regardless of privateMode
+    language: 'en', // UI locale, drives next-intl — add more locale codes as they become available
 }
 
 export async function verifyExistance() {
@@ -66,8 +78,8 @@ export async function appendToHistory(tokenId) {
         modified.unshift(tokenId)
 
         // keep history length
-        if(modified.length > maxHistoryLength) 
-            modified.slice(0, maxHistoryLength)
+        if (modified.length > maxHistoryLength)
+            modified = modified.slice(0, maxHistoryLength)
 
         modifySettings(
             'downloadHistory',
@@ -76,6 +88,26 @@ export async function appendToHistory(tokenId) {
     } catch (ex) {
         //console.error(ex)
     }
+}
+
+// Best-effort file wipe for every entry, doesn't touch the history list itself
+async function deleteHistoryFiles(tokenIds) {
+    await Promise.all(tokenIds.map((tokenId) => deleteRemoteFile(tokenId)))
+}
+
+// Wrapper for wiping the history, optionally deleting the files off disk first
+export async function clearHistory(deleteFiles = false) {
+    if (deleteFiles) {
+        await deleteHistoryFiles(getSettingsValue('downloadHistory') ?? [])
+    }
+    await modifySettings('downloadHistory', [])
+}
+
+// Removes a single entry from the history, returns the updated list
+export async function removeFromHistory(tokenId) {
+    const updated = getSettingsValue('downloadHistory')?.filter((id) => id !== tokenId) ?? []
+    await modifySettings('downloadHistory', updated)
+    return updated
 }
 
 export function getSettingsValue(key) {

@@ -2,21 +2,40 @@
 
 import './settings.css'
 import '../globals.css'
-import { Tabs, TabList, Tab, TabPanel, Switch, Select, ListBox, ListBoxItem, NumberField } from '@heroui/react';
+import { Tabs, TabList, Tab, TabPanel, Switch, Select, ListBox, ListBoxItem, NumberField, Button, Description, InputGroup } from '@heroui/react';
 import SwiperCard from '../../../components/swiper-card/SwiperCard';
-import { getSettingsValue, modifySettings } from '../../../utils/options-handler';
+import { confirmDialog } from '../../../components/confirm-dialog/ConfirmDialog';
+import { getSettingsValue, modifySettings, clearHistory } from '../../../utils/options-handler';
 import { getCompatibleVideoExtensions, getCompatibleAudioExtensions } from '../../../utils/codec-compat';
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
+import useLocaleStore from '../../../stores/localeStore';
 
 const SettingsPage = () => {
+    const t = useTranslations();
     // Boolean states — initialised with defaults to match server render, then hydrated from localStorage
     const [useMetadata, setUseMetadata] = useState(true);
     const [isProcessingDisabled, setProcessingDisabled] = useState(false);
+    const [fallbackOnFailure, setFallbackOnFailure] = useState(false);
     const [isVideoUnmuted, setVideoUnmuted] = useState(true);
     const [autoDownload, setAutoDownload] = useState(true);
+    const [showNotifications, setShowNotifications] = useState(true);
+    const [hideHistoryPane, setHideHistoryPane] = useState(false);
+
+    // Desktop settings
+    const [downloadDirectory, setDownloadDirectory] = useState('');
+
+    // yt-dlp options
+    const [downloadSubtitles, setDownloadSubtitles] = useState(false);
+    const [subtitleLanguage, setSubtitleLanguage] = useState('en');
+    const [embedChapters, setEmbedChapters] = useState(false);
+    const [sponsorblockRemove, setSponsorblockRemove] = useState(false);
+    const [rateLimit, setRateLimit] = useState('');
+    const [extraArgs, setExtraArgs] = useState('');
 
     // Select states
     const [titleFormat, setTitleFormat] = useState('normal');
+    const [language, setLanguage] = useState('en');
 
     // Codec/extension states for compatibility filtering
     const [videoCodec, setVideoCodec] = useState('libx264');
@@ -28,14 +47,34 @@ const SettingsPage = () => {
     useEffect(() => {
         setUseMetadata(getSettingsValue('embedMetadata'));
         setProcessingDisabled(getSettingsValue('disablePostProcessing'));
+        setFallbackOnFailure(getSettingsValue('fallbackOnProcessingFailure'));
         setVideoUnmuted(getSettingsValue('videoUnmuted'));
         setAutoDownload(getSettingsValue('autoDownload'));
         setTitleFormat(getSettingsValue('titleFormat'));
+        setLanguage(getSettingsValue('language'));
         setVideoCodec(getSettingsValue('preferredCodec'));
         setAudioCodec(getSettingsValue('audioCodec'));
         setVideoExt(getSettingsValue('videoExtension'));
         setAudioExt(getSettingsValue('audioExtension'));
+        setShowNotifications(getSettingsValue('showNotifications'));
+        setHideHistoryPane(getSettingsValue('hideHistoryPane'));
+        setDownloadDirectory(getSettingsValue('downloadDirectory'));
+        setDownloadSubtitles(getSettingsValue('downloadSubtitles'));
+        setSubtitleLanguage(getSettingsValue('subtitleLanguage'));
+        setEmbedChapters(getSettingsValue('embedChapters'));
+        setSponsorblockRemove(getSettingsValue('sponsorblockRemove'));
+        setRateLimit(getSettingsValue('rateLimit'));
+        setExtraArgs(getSettingsValue('extraArgs'));
     }, []);
+
+    // Open the native folder picker and save the pick
+    const browseForDownloadDirectory = async () => {
+        const picked = await window.electronAPI?.selectDownloadDirectory?.()
+        if (picked) {
+            setDownloadDirectory(picked)
+            modifySettings('downloadDirectory', picked)
+        }
+    }
 
     // Preset data
     var presets = {
@@ -62,10 +101,13 @@ const SettingsPage = () => {
             { title: 'Vorbis', value: 'vorbis' },
         ],
         title_formats: [
-            { title: 'Normal', value: 'normal' },
-            { title: 'Nerdy', value: 'nerdy' },
-            { title: 'Pretty', value: 'pretty' },
-            { title: 'Shortened', value: 'shortened' },
+            { title: t('Settings.titleFormatNormal'), value: 'normal' },
+            { title: t('Settings.titleFormatNerdy'), value: 'nerdy' },
+            { title: t('Settings.titleFormatPretty'), value: 'pretty' },
+            { title: t('Settings.titleFormatShortened'), value: 'shortened' },
+        ],
+        languages: [
+            { title: t('Settings.languageEnglish'), value: 'en' }, // only the real ones, add more as they ship
         ],
         video_extensions: [
             { title: 'MP4', value: 'mp4' },
@@ -118,65 +160,112 @@ const SettingsPage = () => {
 
     return (
         <div className="page-body justify-center self-center flex flex-col gap-4 h-screen">
-            <SwiperCard className={'w-full'} title={'Settings'} subtext={'Configure the behavior of swiper'}>
-                <title>Settings</title>
+            <SwiperCard className={'w-full'} title={t('Navbar.settings')} subtext={t('Settings.metaDescription')}>
+                <title>{t('Navbar.settings')}</title>
                 <meta
                     name="description"
-                    content="Configure the bahavior of swiper" />
+                    content={t('Settings.metaDescription')} />
                 <Tabs variant='primary'>
                     <TabList className='swiper-style'>
-                        <Tab id="general">General</Tab>
-                        <Tab id="video" isDisabled={isProcessingDisabled}>Video</Tab>
-                        <Tab id="audio" isDisabled={isProcessingDisabled}>Audio</Tab>
+                        <Tab id="general">{t('Settings.tabGeneral')}</Tab>
+                        <Tab id="video" isDisabled={isProcessingDisabled}>{t('Common.video')}</Tab>
+                        <Tab id="audio" isDisabled={isProcessingDisabled}>{t('Common.audio')}</Tab>
+                        <Tab id="desktop">{t('Settings.tabDesktop')}</Tab>
+                        <Tab id="advanced">{t('Settings.tabAdvanced')}</Tab>
                     </TabList>
                     <TabPanel id="general">
                         <div className='flex gap-4 flex-col'>
                             <div className='flex gap-5 flex-col'>
-                                <p className='text-sm opacity-75'>Global options</p>
-                                <Switch isSelected={useMetadata} onChange={(v) => { setUseMetadata(v); modifySettings('embedMetadata', v); }}>
-                                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                                    <Switch.Content>Embed metadata</Switch.Content>
-                                </Switch>
+                                <p className='text-sm opacity-75'>{t('Settings.globalOptions')}</p>
+
                                 <Switch isSelected={isProcessingDisabled} onChange={(v) => { setProcessingDisabled(v); modifySettings('disablePostProcessing', v); }}>
                                     <Switch.Control><Switch.Thumb /></Switch.Control>
-                                    <Switch.Content>Disable post-processing (files are sent back faster)</Switch.Content>
+                                    <Switch.Content>{t('Settings.disablePostProcessing')}</Switch.Content>
                                 </Switch>
-                                <Switch isSelected={autoDownload} onChange={(v) => { setAutoDownload(v); modifySettings('autoDownload', v); }}>
-                                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                                    <Switch.Content>Auto download when ready</Switch.Content>
-                                </Switch>
-                                <p className='text-sm opacity-75'>File name format</p>
-                                <Select
-                                    fullWidth
-                                    selectionMode='single'
-                                    selectedKey={titleFormat}
-                                    onSelectionChange={(key) => { const v = String(key); setTitleFormat(v); modifySettings('titleFormat', v) }}
-                                >
-                                    <Select.Trigger className={"swiper-style"}>
-                                        <Select.Value placeholder="Select title format" />
-                                        <Select.Indicator />
-                                    </Select.Trigger>
-                                    <Select.Popover >
-                                        <ListBox items={presets.title_formats}>
-                                            {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
-                                        </ListBox>
-                                    </Select.Popover>
-                                </Select>
 
-                                <p className='text-sm opacity-75'>Max history length</p>
-                                <NumberField defaultValue={getSettingsValue('maxHistoryLength')} minValue={1} maxValue={100} onChange={(v) => { modifySettings('maxHistoryLength', Number(v)) }}>
-                                    <NumberField.Group className={'swiper-style'}>
-                                        <NumberField.DecrementButton />
-                                        <NumberField.Input />
-                                        <NumberField.IncrementButton />
-                                    </NumberField.Group>
-                                </NumberField>
+                                <Switch isDisabled={isProcessingDisabled} isSelected={fallbackOnFailure} onChange={(v) => { setFallbackOnFailure(v); modifySettings('fallbackOnProcessingFailure', v); }}>
+                                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                                    <Switch.Content>{t('Settings.fallbackOnFailure')}<br /><span className='text-xs opacity-50'>{t('Settings.fallbackOnFailureHelp')}</span></Switch.Content>
+                                </Switch>
+
+                                <Switch isSelected={hideHistoryPane} onChange={(v) => { setHideHistoryPane(v); modifySettings('hideHistoryPane', v); }}>
+                                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                                    <Switch.Content>{t('Settings.hideHistoryPane')}</Switch.Content>
+                                </Switch>
+
+                                <div className='flex flex-col gap-2'>
+                                    <p className='text-sm opacity-75'>{t('Settings.fileNameFormat')}</p>
+                                    <Select
+                                        fullWidth
+                                        selectionMode='single'
+                                        selectedKey={titleFormat}
+                                        onSelectionChange={(key) => { const v = String(key); setTitleFormat(v); modifySettings('titleFormat', v) }}
+                                    >
+                                        <Select.Trigger className={"swiper-style"}>
+                                            <Select.Value placeholder={t('Settings.selectTitleFormat')} />
+                                            <Select.Indicator />
+                                        </Select.Trigger>
+                                        <Select.Popover >
+                                            <ListBox items={presets.title_formats}>
+                                                {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
+                                            </ListBox>
+                                        </Select.Popover>
+                                    </Select>
+                                </div>
+
+                                <div className='flex flex-col gap-2'>
+                                    <p className='text-sm opacity-75'>{t('Settings.maxHistoryLength')}</p>
+                                    <NumberField defaultValue={getSettingsValue('maxHistoryLength')} minValue={1} maxValue={100} onChange={(v) => { modifySettings('maxHistoryLength', Number(v)) }}>
+                                        <NumberField.Group className={'swiper-style'}>
+                                            <NumberField.DecrementButton />
+                                            <NumberField.Input />
+                                            <NumberField.IncrementButton />
+                                        </NumberField.Group>
+                                    </NumberField>
+                                </div>
+
+                                <div className='flex flex-col gap-2'>
+                                    <p className='text-sm opacity-75'>{t('Settings.language')}</p>
+                                    <Select
+                                        fullWidth
+                                        selectionMode='single'
+                                        selectedKey={language}
+                                        onSelectionChange={(key) => {
+                                            const v = String(key)
+                                            setLanguage(v)
+                                            modifySettings('language', v)
+                                            useLocaleStore.getState().setLocale(v)
+                                        }}
+                                    >
+                                        <Select.Trigger className={"swiper-style"}>
+                                            <Select.Value placeholder={t('Settings.selectLanguage')} />
+                                            <Select.Indicator />
+                                        </Select.Trigger>
+                                        <Select.Popover>
+                                            <ListBox items={presets.languages}>
+                                                {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
+                                            </ListBox>
+                                        </Select.Popover>
+                                    </Select>
+                                </div>
+
+                                <div className='flex justify-end'>
+                                    <Button variant='outline' className='swiper-style flex-row' onPress={() => confirmDialog({
+                                        title: t('Settings.clearHistoryTitle'),
+                                        message: t('Settings.clearHistoryMessage'),
+                                        actions: [
+                                            { label: t('Settings.clearHistoryOnly'), onAction: () => clearHistory(false) },
+                                            { label: t('Settings.clearHistoryAndFiles'), onAction: () => clearHistory(true) },
+                                        ],
+                                    })}>{t('Settings.clearHistoryButton')}</Button>
+                                </div>
                             </div>
                         </div>
                     </TabPanel>
                     <TabPanel id="video">
                         <div className='flex gap-4 flex-col'>
-                            <p className='text-sm opacity-75'>Preferred video resolution</p>
+                            <div className='flex flex-col gap-2'>
+      <p className='text-sm opacity-75'>{t('Settings.preferredVideoResolution')}</p>
                             <Select
                                 fullWidth
                                 isDisabled={isProcessingDisabled}
@@ -184,7 +273,7 @@ const SettingsPage = () => {
                                 onSelectionChange={(key) => { modifySettings('height', Number(key)) }}
                             >
                                 <Select.Trigger className={"swiper-style"}>
-                                    <Select.Value placeholder="Select video resolution" />
+                                    <Select.Value placeholder={t('Settings.selectVideoResolution')} />
                                     <Select.Indicator />
                                 </Select.Trigger>
                                 <Select.Popover>
@@ -193,7 +282,11 @@ const SettingsPage = () => {
                                     </ListBox>
                                 </Select.Popover>
                             </Select>
-                            <p className='text-sm opacity-75'>Preferred video codec</p>
+                            </div>
+                            
+                            
+                            <div className='flex flex-col gap-2'>
+                            <p className='text-sm opacity-75'>{t('Settings.preferredVideoCodec')}</p>
                             <Select
                                 fullWidth
                                 isDisabled={isProcessingDisabled}
@@ -201,7 +294,7 @@ const SettingsPage = () => {
                                 onSelectionChange={handleVideoCodecChange}
                             >
                                 <Select.Trigger className={"swiper-style"}>
-                                    <Select.Value placeholder="Select video codec" />
+                                    <Select.Value placeholder={t('Settings.selectVideoCodec')} />
                                     <Select.Indicator />
                                 </Select.Trigger>
                                 <Select.Popover>
@@ -210,7 +303,10 @@ const SettingsPage = () => {
                                     </ListBox>
                                 </Select.Popover>
                             </Select>
-                            <p className='text-sm opacity-75'>Video file extension</p>
+                            </div>
+
+                            <div className='flex flex-col gap-2'>
+                            <p className='text-sm opacity-75'>{t('Settings.videoFileExtension')}</p>
                             <Select
                                 fullWidth
                                 isDisabled={isProcessingDisabled}
@@ -218,7 +314,7 @@ const SettingsPage = () => {
                                 onSelectionChange={(key) => { const ext = String(key); setVideoExt(ext); modifySettings('videoExtension', ext) }}
                             >
                                 <Select.Trigger className={"swiper-style"}>
-                                    <Select.Value placeholder="Select video extension" />
+                                    <Select.Value placeholder={t('Settings.selectVideoExtension')} />
                                     <Select.Indicator />
                                 </Select.Trigger>
                                 <Select.Popover>
@@ -227,16 +323,24 @@ const SettingsPage = () => {
                                     </ListBox>
                                 </Select.Popover>
                             </Select>
-                            <p className='text-sm opacity-75'>Audio channel</p>
+
+                            
+                        </div>
+                        </div>
+
+                        <div className='flex flex-col mt-2 gap-2'>
+                            <p className='text-sm opacity-75'>{t('Settings.audioChannel')}</p>
                             <Switch isSelected={isVideoUnmuted} isDisabled={isProcessingDisabled} onChange={(v) => { setVideoUnmuted(v); modifySettings('videoUnmuted', v); }}>
                                 <Switch.Control><Switch.Thumb /></Switch.Control>
-                                <Switch.Content>Download video with audio</Switch.Content>
+                                <Switch.Content>{t('Settings.downloadVideoWithAudio')}</Switch.Content>
                             </Switch>
                         </div>
+
                     </TabPanel>
                     <TabPanel id="audio">
                         <div className='flex gap-4 flex-col'>
-                            <p className='text-sm opacity-75'>Preferred audio codec</p>
+                            <div className='flex flex-col gap-2'>
+                            <p className='text-sm opacity-75'>{t('Settings.preferredAudioCodec')}</p>
                             <Select
                                 fullWidth
                                 isDisabled={isProcessingDisabled}
@@ -244,7 +348,7 @@ const SettingsPage = () => {
                                 onSelectionChange={handleAudioCodecChange}
                             >
                                 <Select.Trigger className={"swiper-style"}>
-                                    <Select.Value placeholder="Select audio codec" />
+                                    <Select.Value placeholder={t('Settings.selectAudioCodec')} />
                                     <Select.Indicator />
                                 </Select.Trigger>
                                 <Select.Popover>
@@ -253,7 +357,10 @@ const SettingsPage = () => {
                                     </ListBox>
                                 </Select.Popover>
                             </Select>
-                            <p className='text-sm opacity-75'>Audio file extension</p>
+                            </div>
+                            
+                            <div className='flex flex-col gap-2'>
+                            <p className='text-sm opacity-75'>{t('Settings.audioFileExtension')}</p>
                             <Select
                                 fullWidth
                                 isDisabled={isProcessingDisabled}
@@ -261,7 +368,7 @@ const SettingsPage = () => {
                                 onSelectionChange={(key) => { const ext = String(key); setAudioExt(ext); modifySettings('audioExtension', ext) }}
                             >
                                 <Select.Trigger className={"swiper-style"}>
-                                    <Select.Value placeholder="Select audio extension" />
+                                    <Select.Value placeholder={t('Settings.selectAudioExtension')} />
                                     <Select.Indicator />
                                 </Select.Trigger>
                                 <Select.Popover>
@@ -270,6 +377,87 @@ const SettingsPage = () => {
                                     </ListBox>
                                 </Select.Popover>
                             </Select>
+                        </div>
+                        </div>
+                    </TabPanel>
+                    <TabPanel id="desktop">
+                        <div className='flex gap-4 flex-col'>
+                            <p className='text-sm opacity-75'>{t('Settings.downloadDirectory')}</p>
+                            <div className='flex gap-2 items-center'>
+                                <p className='flex-1 text-sm opacity-75 truncate'>{downloadDirectory || t('Settings.defaultDownloadDirectory')}</p>
+                                <Button variant='outline' className='swiper-style' onPress={browseForDownloadDirectory}>{t('Common.browse')}</Button>
+                                {downloadDirectory &&
+                                    <Button variant='light' onPress={() => { setDownloadDirectory(''); modifySettings('downloadDirectory', '') }}>{t('Common.reset')}</Button>
+                                }
+                            </div>
+                            <Description>{t('Settings.whereDownloadsSaved')}</Description>
+
+                            <Switch isSelected={showNotifications} onChange={(v) => { setShowNotifications(v); modifySettings('showNotifications', v); }}>
+                                <Switch.Control><Switch.Thumb /></Switch.Control>
+                                <Switch.Content>{t('Settings.showNotificationOnFinish')}</Switch.Content>
+                            </Switch>
+                        </div>
+                    </TabPanel>
+                    <TabPanel id="advanced">
+                        <div className='flex gap-4 flex-col'>
+                            <p className='text-sm opacity-75'>{t('Settings.ytDlpOptions')}</p>
+
+                            <Switch isSelected={downloadSubtitles} onChange={(v) => { setDownloadSubtitles(v); modifySettings('downloadSubtitles', v); }}>
+                                <Switch.Control><Switch.Thumb /></Switch.Control>
+                                <Switch.Content>{t('Settings.downloadSubtitles')}</Switch.Content>
+                            </Switch>
+                            {downloadSubtitles &&
+                                <InputGroup fullWidth>
+                                    <InputGroup.Input
+                                        className='swiper-style'
+                                        aria-label={t('Settings.subtitleLanguageAria')}
+                                        value={subtitleLanguage}
+                                        onChange={(e) => { setSubtitleLanguage(e.target.value); modifySettings('subtitleLanguage', e.target.value) }}
+                                    />
+                                </InputGroup>
+                            }
+
+                            <Switch isSelected={useMetadata} onChange={(v) => { setUseMetadata(v); modifySettings('embedMetadata', v); }}>
+                                <Switch.Control><Switch.Thumb /></Switch.Control>
+                                <Switch.Content>{t('Settings.embedMetadata')}</Switch.Content>
+                            </Switch>
+
+                            <Switch isSelected={embedChapters} onChange={(v) => { setEmbedChapters(v); modifySettings('embedChapters', v); }}>
+                                <Switch.Control><Switch.Thumb /></Switch.Control>
+                                <Switch.Content>{t('Settings.embedChapters')}</Switch.Content>
+                            </Switch>
+
+                            <Switch isSelected={sponsorblockRemove} onChange={(v) => { setSponsorblockRemove(v); modifySettings('sponsorblockRemove', v); }}>
+                                <Switch.Control><Switch.Thumb /></Switch.Control>
+                                <Switch.Content>{t('Settings.removeSponsorSegments')}</Switch.Content>
+                            </Switch>
+
+<div className='flex flex-col gap-2'>
+                            <p className='text-sm opacity-75'>{t('Settings.rateLimit')}</p>
+                            <InputGroup fullWidth>
+                                <InputGroup.Input
+                                    className='swiper-style'
+                                    aria-label={t('Settings.rateLimitAria')}
+                                    placeholder={t('Settings.rateLimitPlaceholder')}
+                                    value={rateLimit}
+                                    onChange={(e) => { setRateLimit(e.target.value); modifySettings('rateLimit', e.target.value) }}
+                                />
+                            </InputGroup>
+</div>
+
+<div className='flex flex-col gap-2'>
+                            <p className='text-sm opacity-75'>{t('Settings.extraArgs')}</p>
+                            <InputGroup fullWidth>
+                                <InputGroup.Input
+                                    className='swiper-style'
+                                    aria-label={t('Settings.extraArgsAria')}
+                                    placeholder={t('Settings.extraArgsPlaceholder')}
+                                    value={extraArgs}
+                                    onChange={(e) => { setExtraArgs(e.target.value); modifySettings('extraArgs', e.target.value) }}
+                                />
+                            </InputGroup>
+                            <Description>{t('Settings.extraArgsDescription')}</Description>
+                        </div>
                         </div>
                     </TabPanel>
                 </Tabs>

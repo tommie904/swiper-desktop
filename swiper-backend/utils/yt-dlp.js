@@ -7,14 +7,30 @@ const { formatResponse } = require('./response');
 const fs_nopromises = require('node:fs');
 const fs = require('node:fs').promises;
 var ffmpeg = require('fluent-ffmpeg');
+const AdmZip = require('adm-zip');
 
 // Environment variables
 require('dotenv').config()
 const { getYtDlpBinary } = require('./utils');
+const { ProcessingPhrases, ProcessingCodes } = require('../objects/status_definitions');
+const config = require('../config');
 const FFMPEG_LOCATION = require('ffmpeg-static'); //process.env.FFMPEG_LOCATION
 const FFPROBE_LOCATION = require('ffprobe-static').path;
 const YTDLP_LOCATION =  getYtDlpBinary() //process.env.YTDLP_LOCATION
-const BIN_LOCATION = path.join(__dirname, "../.bin")
+// Where in-progress downloads go. Packaged app can't write next to itself, so use userData instead
+const BIN_LOCATION = config.isPackaged
+    ? path.join(config.getUserDataDir(), 'scratch')
+    : path.join(__dirname, "../.bin")
+
+// Zips/extraResources copies don't reliably preserve the unix executable bit, especially when built on Windows, so re-assert it ourselves
+function ensureExecutable(filePath) {
+    if (process.platform === 'win32' || !filePath || !fs_nopromises.existsSync(filePath)) return
+    try {
+        fs_nopromises.chmodSync(filePath, 0o755)
+    } catch (ex) {
+        console.error(`Failed to chmod ${filePath}:`, ex)
+    }
+}
 
 // Create a shared directory with both ffmpeg and ffprobe so yt-dlp can find them
 const FFMPEG_DIR = path.join(BIN_LOCATION, 'ffmpeg')
@@ -23,6 +39,9 @@ const ffmpegLinkPath = path.join(FFMPEG_DIR, path.basename(FFMPEG_LOCATION))
 const ffprobeLinkPath = path.join(FFMPEG_DIR, path.basename(FFPROBE_LOCATION))
 if (!fs_nopromises.existsSync(ffmpegLinkPath)) fs_nopromises.copyFileSync(FFMPEG_LOCATION, ffmpegLinkPath)
 if (!fs_nopromises.existsSync(ffprobeLinkPath)) fs_nopromises.copyFileSync(FFPROBE_LOCATION, ffprobeLinkPath)
+ensureExecutable(ffmpegLinkPath)
+ensureExecutable(ffprobeLinkPath)
+ensureExecutable(YTDLP_LOCATION)
 
 // exec() wrapper for await
 async function execAwait(cmd) {
@@ -41,25 +60,47 @@ async function execAwait(cmd) {
     }
 }
 
+// Extra yt-dlp flags from settings, all off by default. Add more as another if line
+function buildExtraFlags(options) {
+    const flags = []
+    if (options.downloadSubtitles) flags.push(`--write-subs --sub-langs ${options.subtitleLanguage || 'en'}`)
+    if (options.embedChapters) flags.push('--embed-chapters')
+    if (options.sponsorblockRemove) flags.push('--sponsorblock-remove sponsor')
+    if (options.rateLimit) flags.push(`--limit-rate ${options.rateLimit}`)
+    if (options.extraArgs) flags.push(options.extraArgs) // raw passthrough for anything not covered above
+    return flags
+}
+
+// Zips up a whole folder, used for playlists since we're not re-encoding every item
+function zipDirectory(sourceDir, outPath) {
+    const zip = new AdmZip()
+    zip.addLocalFolder(sourceDir)
+    zip.writeZip(outPath)
+}
+
+// Real error's already logged by execAwait, keep this simple
+const DOWNLOAD_FAILED_REASON = "The source couldn't be downloaded — it may be unavailable, private, or blocked."
+
 async function executeYTDLP(args) {
     try {
-        const execCode = await execAwait(`${YTDLP_LOCATION} ${args}`)
+        const execCode = await execAwait(`"${YTDLP_LOCATION}" ${args}`)
         return new Promise((resolve, reject) => {
             if (execCode > -1) {
                 resolve();
             } else {
-                reject()
+                reject(new Error(DOWNLOAD_FAILED_REASON))
             }
         });
     }catch(ex) {
         return new Promise((resolve, reject) => {
-            reject()
+            reject(new Error(DOWNLOAD_FAILED_REASON))
         });
     }
 }
 
 // TODO : videoFormat will be an object with codec and extension name for the values
-const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080, preferredCodec: 'libx264', audioCodec: 'opus', videoUnmuted: true, embedMetadata: true, titleFormat: YTDLPTitleFormats.NORMAL, videoExtension: 'mp4', audioExtension: 'mp3', audioOnly: false, audioQuality: 0, disablePostProcessing: false }*/) => {
+// onUpdate is optional, lets the caller (the queue job) push live status/progress into the db as we go
+const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080, preferredCodec: 'libx264', audioCodec: 'opus', videoUnmuted: true, embedMetadata: true, titleFormat: YTDLPTitleFormats.NORMAL, videoExtension: 'mp4', audioExtension: 'mp3', audioOnly: false, audioQuality: 0, disablePostProcessing: false }*/, onUpdate = () => {}) => {
     try {
         // Check if options is avaliable
         if (!options)
@@ -107,111 +148,165 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
         command.push(options.embedMetadata ? '--embed-thumbnail ' : '')
         command.push(options.embedMetadata ? '--add-metadata --compat-options embed-metadata' : '')
 
+        command.push(...buildExtraFlags(options))
+
         // Compile command
         //command.push(!options.audioOnly || options.videoUnmuted ? `-f bestvideo+bestaudio/best` : '') // merge audio stream if video isnt set as mute and the option isnt audio only
         // command.push('-v')
         //command.push('--list-formats')
         command.push(`--ffmpeg-location "${FFMPEG_DIR}"`)
         command.push('--ignore-errors')
-        command.push('--no-playlist')
+        // no --no-playlist here anymore, yt-dlp figures out on its own whether the url is a playlist
         //command.push(`-f "best[height<=${options.height}]+bestaudio/best[height>=${options.height}]+bestaudio"`); // Get the closest resolution, wheather it's greater than or less than our desired height, it'll be resized with FFMPEG later
         //command.push('-f bestvideo*+bestaudio/best')
         command.push(`-o "${path.join(output_dir, options.titleFormat).replace(/\\$/g, '')}"`); // Output formatting
         command.push(`"${url}"`); // URL input
         console.log(command) // Debugging (prints the compiled command to the console)
 
+        // Let the frontend know we've actually started pulling the file down
+        onUpdate({ status: ProcessingPhrases.DOWNLOADING, statusCode: ProcessingCodes.DOWNLOADING })
+
         // Execute combined command
         await executeYTDLP(command.join(' '))
 
         // Return the video file path
         var files = await fs.readdir(output_dir);
+
+        // More than one file means it was a playlist, zip the whole folder instead of
+        // trying to re-encode every item and call the zip "the download"
+        if (files.length > 1) {
+            const zipName = `${tokenId}.zip`
+            const zipPath = path.join(outputPath, zipName)
+            await zipDirectory(output_dir, zipPath)
+            await fs.rm(output_dir, { recursive: true, force: true })
+
+            const zipStats = await fs.stat(zipPath)
+            downloadResponse.localPath = zipPath
+            downloadResponse.videoName = zipName
+            downloadResponse.fileInfo.fileType = 'playlist'
+            downloadResponse.fileInfo.fileFormat = 'zip'
+            downloadResponse.fileInfo.mediaTitle = `Playlist (${files.length} items)`
+            downloadResponse.fileInfo.fileSize = zipStats.size
+
+            console.log(downloadResponse)
+            return downloadResponse
+        }
+
         if (files.length > 0)
             downloadResponse.localPath = path.join(output_dir, files[0])
         downloadResponse.videoName = files[0]
 
-        // Use FFMPEG to re-encode file (if needed)
+        // Use FFMPEG to re-encode file (if needed), matching whatever the user picked in settings
         const process = async () => {
-            return new Promise((resolve, reject) => {
+            // Skip re-encoding entirely, leave the raw yt-dlp output alone
+            if (options.disablePostProcessing) return
+
+            return new Promise(async (resolve, reject) => {
+                // Either fails the job or, if the user's opted into it, keeps the raw unconverted file and notes why
+                const failOrFallback = (reason) => {
+                    if (options.fallbackOnProcessingFailure) {
+                        downloadResponse.fallback = true
+                        downloadResponse.fallbackReason = reason
+                        return resolve()
+                    }
+                    return reject(new Error(reason))
+                }
+
                 try {
-                    // Begin processing file
-                    if (!options.disablePostProcessing) {
-                        // FFMPEG video object
-                        var video = ffmpeg(downloadResponse.localPath)
-                        var fileType = null
-                        var actualHeight = null
+                    // Now we're onto the ffmpeg step, tell the frontend we're converting
+                    onUpdate({ status: ProcessingPhrases.CONVERTING, statusCode: ProcessingCodes.CONVERTING, progress: 0 })
 
-                        if (!options.audioOnly || fileType == 'video') { // If the user wants a video file back or if the downloaded file is detected as a video     
-                            console.log("TRYING VIDEO")
-
-                            // Re-encode the video to the requested formats
-
-                            // Mute the video ?
-                            if (!options.videoUnmuted) {
-                                video.noAudio();
+                    // Probe the raw download for its actual height before deciding whether to compress it
+                    var actualHeight = null
+                    var hasVideoStream = false
+                    await new Promise((res) => {
+                        ffmpeg(downloadResponse.localPath).ffprobe(function (err, data) {
+                            if (err) console.log(err)
+                            var vStream = data?.streams?.find(s => s.codec_type === 'video')
+                            if (vStream) {
+                                actualHeight = vStream.height
+                                hasVideoStream = true
                             }
+                            res()
+                        })
+                    })
 
-                            video
-                                .audioCodec(options.audioCodec.trim())
-                                .videoCodec(options.preferredCodec.trim())
-                                .format(options.videoExtension.trim())
+                    // no video stream but video was requested - ffmpeg won't error, it'll just silently hand back audio in a video container
+                    if (!options.audioOnly && !hasVideoStream) {
+                        return failOrFallback('Requested video output but the source has no video stream')
+                    }
 
-                            // Compress the video if the requested height is smaller than the actual video height
-                            if (options.height < actualHeight) {
-                                video.size(`${Number(options.height)}x?`)
-                            }
-                        } else if(options.audioOnly || fileType == 'audio') { // If the user wants an audio file back
-                            console.log("TRYING AUDIO")
+                    // FFMPEG video object
+                    var video = ffmpeg(downloadResponse.localPath)
 
-                            // Re-encode the audio to the requested formats
-                            video
-                                .audioCodec(options.audioCodec.trim())
-                                .outputFormat(options.audioExtension.trim())
-                                .noVideo()
+                    // yt-dlp always grabs full video+audio regardless of audioOnly, so just trust the setting here
+                    if (!options.audioOnly) { // If the user wants a video file back
+                        console.log("TRYING VIDEO")
+
+                        // Re-encode the video to the requested formats
+
+                        // Mute the video ?
+                        if (!options.videoUnmuted) {
+                            video.noAudio();
                         }
 
-                        // Save the video
-                        video.save(temp_ffmpeg_data)
-                    }else{
-                        resolve()
+                        video
+                            .audioCodec(options.audioCodec.trim())
+                            .videoCodec(options.preferredCodec.trim())
+                            .format(options.videoExtension.trim())
+
+                        // Compress the video if the requested height is smaller than the actual video height
+                        if (options.height < actualHeight) {
+                            video.size(`?x${Number(options.height)}`) // ?x<height> keeps width proportional, height was in the wrong slot before
+                        }
+                    } else { // If the user wants an audio file back
+                        console.log("TRYING AUDIO")
+
+                        // Re-encode the audio to the requested formats
+                        video
+                            .audioCodec(options.audioCodec.trim())
+                            .outputFormat(options.audioExtension.trim())
+                            .noVideo()
                     }
 
                     // FFMPEG events
                     video.on('progress', function (progress) {
-                        console.log('Processing: ' + (Number(progress.percent) || 0) + '%');
+                        var percent = Math.max(0, Math.min(100, Math.round(Number(progress.percent) || 0)))
+                        console.log('Processing: ' + percent + '%');
+                        onUpdate({ progress: percent })
                     })
 
                     video.on('end', async function () {
+                        onUpdate({ progress: 100 })
                         var fileData = fs_nopromises.createReadStream(temp_ffmpeg_data)
                         await fs.truncate(downloadResponse.localPath, 0);
                         await fs.writeFile(downloadResponse.localPath, fileData);
 
-                        // Change extensions
-                        if (!options.disablePostProcessing) {
-                            if (options.audioOnly || fileType == 'audio') {
-                                // Create a path with new extensions
-                                var requestedExtension = options.audioExtension.trim()
-                                var newAudioExtension = downloadResponse.localPath.replace(/\.[^.]+$/, `.${requestedExtension}`)
-                                var newAudioFilename = downloadResponse.videoName.replace(/\.[^.]+$/, `.${requestedExtension}`)
+                        // Swap the extension to whatever the user asked for
+                        if (options.audioOnly) {
+                            // Create a path with new extensions
+                            var requestedExtension = options.audioExtension.trim()
+                            var newAudioExtension = downloadResponse.localPath.replace(/\.[^.]+$/, `.${requestedExtension}`)
+                            var newAudioFilename = downloadResponse.videoName.replace(/\.[^.]+$/, `.${requestedExtension}`)
 
-                                // Rename with new extension
-                                await fs.rename(downloadResponse.localPath, newAudioExtension)
+                            // Rename with new extension
+                            await fs.rename(downloadResponse.localPath, newAudioExtension)
 
-                                // Update downloadResponse objects
-                                downloadResponse.localPath = newAudioExtension
-                                downloadResponse.videoName = newAudioFilename
-                            } else {
-                                // Create a path with new extensions
-                                var requestedExtension = options.videoExtension.trim()
-                                var newVideoExtension = downloadResponse.localPath.replace(/\.[^.]+$/, `.${requestedExtension}`)
-                                var newVideoFilename = downloadResponse.videoName.replace(/\.[^.]+$/, `.${requestedExtension}`)
+                            // Update downloadResponse objects
+                            downloadResponse.localPath = newAudioExtension
+                            downloadResponse.videoName = newAudioFilename
+                        } else {
+                            // Create a path with new extensions
+                            var requestedExtension = options.videoExtension.trim()
+                            var newVideoExtension = downloadResponse.localPath.replace(/\.[^.]+$/, `.${requestedExtension}`)
+                            var newVideoFilename = downloadResponse.videoName.replace(/\.[^.]+$/, `.${requestedExtension}`)
 
-                                // Rename with new extension
-                                await fs.rename(downloadResponse.localPath, newVideoExtension)
+                            // Rename with new extension
+                            await fs.rename(downloadResponse.localPath, newVideoExtension)
 
-                                // Update downloadResponse objects
-                                downloadResponse.localPath = newVideoExtension
-                                downloadResponse.videoName = newVideoFilename
-                            }
+                            // Update downloadResponse objects
+                            downloadResponse.localPath = newVideoExtension
+                            downloadResponse.videoName = newVideoFilename
                         }
 
                         console.log('Finished processing');
@@ -219,12 +314,15 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
                     })
 
                     video.on('error', async function (err) {
-                        console.log(err)
-                        return reject(downloadResponse)
+                        console.log(err) // keep the user-facing message simple
+                        return failOrFallback('Converting the file failed.')
                     })
+
+                    // Save the video, do this last since the listeners above need to be attached first
+                    video.save(temp_ffmpeg_data)
                 } catch (ex) {
-                    console.log(ex)
-                    return reject(downloadResponse)
+                    console.log(ex) // same, keep it simple for the user
+                    return failOrFallback('Converting the file failed unexpectedly.')
                 }
             })
         }
@@ -270,8 +368,10 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
             });
         })
 
-        // Delete the temp file
-        await fs.unlink(temp_ffmpeg_data)
+        // Delete the temp file if we made one
+        if (fs_nopromises.existsSync(temp_ffmpeg_data)) {
+            await fs.unlink(temp_ffmpeg_data)
+        }
 
         console.log(downloadResponse)
         return downloadResponse;

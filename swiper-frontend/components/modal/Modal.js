@@ -1,19 +1,21 @@
 "use client"
 
 import { Modal } from "@heroui/react"
+import { useTranslations } from "next-intl"
 import useModalStore from "../../stores/modalStore"
 
 const SwiperModal = () => {
-    const { isOpen, toggleModal, content } = useModalStore()
+    const { isOpen, closeModal, content, title } = useModalStore()
+    const tCommon = useTranslations('Common')
     return (
-        <Modal isOpen={isOpen} onOpenChange={toggleModal}>
+        <Modal isOpen={isOpen} onOpenChange={(open) => { if (!open) closeModal() }}>
             <Modal.Backdrop variant="blur">
                 <Modal.Container size="xl">
                     <Modal.Dialog className="swiper-style">
                         <Modal.CloseTrigger className="bg-transparent" />
                         <Modal.Header>
                             <Modal.Heading>
-                                Swiper
+                                {title ?? tCommon('appName')}
                             </Modal.Heading>
                         </Modal.Header>
                         <Modal.Body>

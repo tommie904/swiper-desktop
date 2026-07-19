@@ -1,11 +1,13 @@
 'use client'
 import { useEffect } from 'react'
-import { verifyExistance } from './options-handler'
+import { verifyExistance, getSettingsValue } from './options-handler'
+import useLocaleStore from '../stores/localeStore'
 
 export default function ClientInit() {
     useEffect(() => {
         try {
             verifyExistance()
+            useLocaleStore.getState().setLocale(getSettingsValue('language') ?? 'en')
         } catch (ex) {
             console.warn(ex)
         }

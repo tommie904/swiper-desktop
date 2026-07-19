@@ -18,9 +18,12 @@ import { CliPrefixes, getDomainInformation } from '../../../utils/swiper-utils';
 import { ReasonPhrases, StatusCodes } from 'http-status-codes';
 import * as changeCase from "change-case";
 import dayjs from 'dayjs';
+import { useTranslations } from 'next-intl';
 
 const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
-    const isDone = (d) => d?.message?.status?.toLowerCase()?.includes('processed') || d?.message?.expired
+    const t = useTranslations('DLProgress')
+    const tCommon = useTranslations('Common')
+    const isDone = (d) => d?.message?.statusCode === 'COMPLETED' || d?.message?.expired
     const { data, error, isLoading } = useSWR(
         resolveProcessStatusRequest(tokenId),
         FETCHER,
@@ -32,10 +35,19 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
     const [isValidUrl, setIsValidUrl] = useState(false)
     const [cliLogs, setCliLogs] = useState([])
     const [autoDownload] = useState(getSettingsValue('autoDownload'));
+    const [showNotifications] = useState(getSettingsValue('showNotifications'));
 
     // Flags
     const hasSentFinalLogs = useRef(false)
-    const hasAutoDownloaded = useRef(false)
+    const hasAutoRevealed = useRef(false)
+    const hasSeenIncomplete = useRef(false)
+
+    // true only if we watched this finish, not just reopened a done entry
+    useEffect(() => {
+        if (data?.message && !data.message.downloadURL && !data.message.expired) {
+            hasSeenIncomplete.current = true
+        }
+    }, [data])
 
     // Add to the cli window
     const appendToCli = ({ prefix, className, content }) => {
@@ -46,24 +58,24 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
         setCliLogs([...arr])
     }
 
-    // Download function
-    const downloadURI = (uri) => {
-        if (uri) {
-            var link = document.createElement("a");
-            link.href = uri;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            link.remove()
-        }
+    // Opens the file's folder in the OS file explorer, the file's already saved by the time we're here
+    const revealInFolder = (filePath) => {
+        window.electronAPI?.revealFile?.(filePath)
+    }
+
+    // Pops a native OS notification when a download finishes, clicking it reveals the file
+    const notifyDone = (title, filePath) => {
+        if (!showNotifications || typeof Notification === 'undefined') return
+        const notification = new Notification(title || t('downloadComplete'), { body: t('clickToShowInFolder') })
+        notification.onclick = () => revealInFolder(filePath)
     }
 
     // Expired download message
     const getExpiredMessage = () => {
         return data?.message?.expirationDate ?
-            `This download has expired on ${dayjs(data?.message?.expirationDate).format('MMMM D, YYYY')}, you need to send a new request.`
+            t('deletedWithDate', { date: dayjs(data?.message?.expirationDate).format('MMMM D, YYYY') })
             :
-            `This download has expired already, you need to send a new request.`
+            t('deletedNoDate')
     }
 
     // Automatic downloading feature
@@ -87,11 +99,14 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
                 return
             }
 
-            // Send an auto download request
-            if (autoDownload && hasAutoDownloaded.current == false) {
-                downloadURI(data?.message?.downloadURL)
-                hasAutoDownloaded.current = true
-            } 
+            // File's already saved by now, just reveal it / notify about it (skip on reopen)
+            if (hasSeenIncomplete.current) {
+                if (autoDownload && hasAutoRevealed.current == false) {
+                    revealInFolder(data?.message?.localFilePath)
+                    hasAutoRevealed.current = true
+                }
+                notifyDone(data?.message?.mediaTitle, data?.message?.localFilePath)
+            }
 
             // Create logs for all key value pairs in the response
             for (const [key, value] of Object.entries(data?.message).toSorted()) {
@@ -100,13 +115,13 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
                 }
             }
 
-            // Highlight the download url
+            // Highlight the finished file, click to reveal it in its folder
             appendToCli({
                 prefix: CliPrefixes.success,
                 className: 'mt-4 tracking-widest font-bold text-green-700',
                 content:
-                    <Link href={data?.message?.downloadURL}>
-                        Download media
+                    <Link className='cursor-pointer' onPress={() => revealInFolder(data?.message?.localFilePath)}>
+                        {tCommon('showInFolder')}
                     </Link>
 
             })
@@ -128,28 +143,47 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
         run()
     }, [data])
 
+    // Turn the backend statusCode into something short to show next to the spinner
+    const getStatusLabel = () => {
+        if (data?.message?.downloadURL) return t('statusFetchedMedia')
+        switch (data?.message?.statusCode) {
+            case 'DOWNLOADING': return t('statusDownloadingMedia')
+            case 'CONVERTING': return t('statusConvertingMedia')
+            case 'QUEUED': return t('statusQueued')
+            default: return t('statusFetchingMedia')
+        }
+    }
+    const progress = data?.message?.progress
+    const isConverting = data?.message?.statusCode === 'CONVERTING'
+
+    // Mesh gradient colors per status, the component fades between these on its own when they change
+    const statusCode = data?.message?.statusCode
+    const meshColors = data?.message?.expired
+        ? ["#2f2510", "#000000", "#1f1a0a", "#000000"]
+        : statusCode === 'COMPLETED' ? ["#0f2f1a", "#000000", "#0a1f10", "#000000"]
+        : statusCode === 'FAILED' ? ["#2f0f0f", "#000000", "#1f0a0a", "#000000"]
+        : ["#0f0f0f", "#000000", "#0f0f0f", "#000000"]
+
     return (
         <div className=' bg-black flex flex-col gap-4 pb-6 px-6 h-full'>
             <MeshGradient options={{
                 appearance: "smooth",
                 animationSpeed: "1.5",
-                transitionDuration: "500",
-                colors: [
-                    "#0f0f0f",
-                    "#000000",
-                ]
-            }} className='transition-all z-0 absolute w-full h-full opacity-5 blur-md scale-125'></MeshGradient>
+                transitionDuration: 800,
+                transition: true,
+                colors: meshColors,
+            }} className='transition-all z-0 absolute w-full h-full opacity-70 blur-md scale-125'></MeshGradient>
 
             {/* image bg */}
             <img className='transition-all flex justify-center items-center absolute w-full h-full object-cover bg-cover scale-125 rounded-full blur-3xl opacity-1'
                 src={domainInfo?.favicon}
-                alt='favicon background.' />
+                alt={t('faviconAlt')} />
 
             <div className='z-10 flex flex-row gap-4 justify-center items-center w-full h-18'>
                 {domainInfo?.favicon?.length > 0 &&
                     <Image className='rounded-full' src={domainInfo?.favicon} width={18} height={18} alt='' />
                 }
-                <p>Fetching from {(hostname || domainInfo?.hostname) || "an invalid origin"}</p>
+                <p>{t('fetchingFrom', { hostname: (hostname || domainInfo?.hostname) || t('invalidOrigin') })}</p>
             </div>
 
             <div className='z-10 flex flex-col-reverse gap-6 h-full'>
@@ -159,18 +193,27 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
                 <div className='flex flex-col opacity-85'>
                     {/* static header */}
                     {data?.message?.mediaTitle &&
-                        <p className='font-black text-xl mb-4'>Download summary for {data?.message?.mediaTitle}</p> 
+                        <p className='font-black text-xl mb-4'>{t('downloadSummaryFor', { title: data?.message?.mediaTitle })}</p>
                     }
 
                     {isLoading &&
-                        <p className='font-black text-xl mb-4'>Working...</p> 
+                        <p className='font-black text-xl mb-4'>{t('working')}</p>
                     }
 
                     {/* Normal fetching status (good statuscode) */}
                     {data?.responseCode == StatusCodes.OK && data?.message ?
-                        <CliEntry className={data?.message?.downloadURL ? 'text-green-700' : 'text-white'} prefix={data?.message?.downloadURL && !isLoading && isValidUrl ? CliPrefixes.success : <Spinner />}> {[(data?.message?.downloadURL || isValidUrl)  ? 'Fetched media' : 'Fetching media', data?.message?.originalURL || null].filter((v,i)=>v).join(' - ')}</CliEntry>
+                        <CliEntry className={data?.message?.downloadURL ? 'text-green-700' : 'text-white'} prefix={data?.message?.downloadURL && !isLoading && isValidUrl ? CliPrefixes.success : <Spinner />}> {[(data?.message?.downloadURL || isValidUrl)  ? t('statusFetchedMedia') : getStatusLabel(), data?.message?.originalURL || null].filter((v,i)=>v).join(' - ')}</CliEntry>
                         :
-                        <CliEntry className={'text-red-800'} prefix={CliPrefixes.error}>{['Error fetching media', data?.message?.status].filter((v,i)=>v).join(' - ')}</CliEntry>
+                        <CliEntry className={'text-red-800'} prefix={CliPrefixes.error}>{[t('errorFetchingMedia'), data?.message?.status].filter((v,i)=>v).join(' - ')}</CliEntry>
+                    }
+
+                    {/* Only show a bar while ffmpeg is actually converting, we don't get percentages during the yt-dlp download step */}
+                    {isConverting && typeof progress === 'number' &&
+                        <ProgressBar value={progress} minValue={0} maxValue={100} className='mt-2'>
+                            <ProgressBar.Track>
+                                <ProgressBar.Fill />
+                            </ProgressBar.Track>
+                        </ProgressBar>
                     }
 
                     {/* logs */}

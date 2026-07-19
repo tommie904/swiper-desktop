@@ -1,24 +1,29 @@
-import { platform } from 'process';
-import path from 'path';
-
-// workaround for __dirname, cant define it normally in this module
-const __dirname = path.resolve();
+const { platform } = require('node:process');
+const path = require('node:path');
+const config = require('../config');
 
 // Is object empty ?
 function isEmpty(obj) {
     return Object.keys(obj).length === 0;
 }
 
-// Get the correct yt dlp binary path
-export function getYtDlpBinary() {
-    switch(platform) {
+// Get the correct yt-dlp binary path
+function getYtDlpBinary() {
+    // packaged app ships the yt-dlp binaries in a different spot
+    const baseDir = config.isPackaged
+        ? path.join(process.resourcesPath, 'lib', 'yt-dlp')
+        : path.join(__dirname, '..', 'lib', 'yt-dlp')
+
+    switch (platform) {
         case 'darwin':
-            return path.join(__dirname, "swiper-backend", "../lib/yt-dlp/yt-dlp_macos")
+            return path.join(baseDir, 'yt-dlp_macos')
         case 'win32':
-            return path.join(__dirname, "swiper-backend","../lib/yt-dlp/yt-dlp.exe")
+            return path.join(baseDir, 'yt-dlp.exe')
         case 'linux':
-            return path.join(__dirname, "swiper-backend","../lib/yt-dlp/yt-dlp_linux")
+            return path.join(baseDir, 'yt-dlp_linux')
         default:
             return null
     }
 }
+
+module.exports = { isEmpty, getYtDlpBinary }

@@ -5,7 +5,7 @@
   --background-start-rgb: 15, 15, 15;
   --background-end-rgb: 15, 15, 15;
   
-  --card-bg: rgba(25, 25, 25, .3);
+  --card-bg: rgba(0, 0, 0, 1);
   --padding: 2rem;
   --global-animation-scale: .75s;
   --blur-radius: 4rem;
@@ -62,8 +62,8 @@
   --warning-foreground: oklch(21.03% 0.0059 46.68);
 
   /* Border Radius */
-  --radius: .5rem;
-  --field-radius: 0.5rem;
+  --radius: 0rem;
+  --field-radius: 0rem;
 
   /* Font Family */
   /* Make sure to load Fira Mono font in your app */
@@ -76,7 +76,7 @@
   /* Theme Colors (Dark Mode) */
   --accent: oklch(71.28% 0.1645 40.07);
   --accent-foreground: oklch(15% 0.0300 40.07);
-  --background: oklch(12.00% 0.0005 40.07);
+  --background: oklch(0% 0 0);
   --border: oklch(28.00% 0.0005 40.07);
   --danger: oklch(59.40% 0.1969 358.98);
   --danger-foreground: oklch(99.11% 0 0);
@@ -88,7 +88,7 @@
   --focus: oklch(71.28% 0.1645 40.07);
   --foreground: oklch(99.11% 0.0005 40.07);
   --muted: oklch(70.50% 0.0010 40.07);
-  --overlay: oklch(21.03% 0.0010 40.07);
+  --overlay: oklch(5% 0.0010 40.07);
   --overlay-foreground: oklch(99.11% 0.0005 40.07);
   --scrollbar: oklch(70.50% 0.0005 40.07);
   --segment: oklch(39.64% 0.0005 40.07);
@@ -130,6 +130,25 @@
   backdrop-filter: blur(var(--blur-radius));
   -webkit-backdrop-filter: blur(var(--blur-radius));
   border: 1px solid rgba(88, 88, 88, 0.14);
+}
+
+/* clears the footer so toasts don't sit on top of it */
+.toast-region--bottom {
+  bottom: calc(56px + 0.5rem);
+}
+
+/* toast hugs its content instead of stretching full width */
+.toast--bottom {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: fit-content;
+  max-width: 90vw;
+}
+
+.toast__title,
+.toast__description {
+  white-space: nowrap;
 }
 
 body {

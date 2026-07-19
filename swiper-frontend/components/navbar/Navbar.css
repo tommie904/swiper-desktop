@@ -11,7 +11,7 @@
 #swiper-navbar {
     position: fixed;
     z-index: 50;
-    border-radius: 9000px;
+    border-radius: 0;
     padding: calc(var(--padding)/4) calc(var(--padding)/1);
     margin: auto;
     
