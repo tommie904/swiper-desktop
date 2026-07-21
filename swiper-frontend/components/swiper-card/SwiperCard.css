@@ -1,0 +1,15 @@
+#title {
+    font-weight: bold;
+}
+
+#subtext {
+    opacity: .55;
+    font-size: small;
+}
+
+#swiper-card {
+    min-width: 30rem;
+    min-height: 10rem;
+    transition: all 1s;
+    max-width: 36rem;
+}

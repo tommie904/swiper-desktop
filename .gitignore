@@ -1,0 +1,16 @@
+.env
+*.secret
+.secrets/
+swiper-backend/lib/yt-dlp/ffmpeg.exe
+swiper-backend/lib/yt-dlp/ffplay.exe
+swiper-backend/lib/yt-dlp/ffprobe.exe
+next-swc.win32-x64-msvc.node
+swiper-backend/.bin/*
+swiper-backend/node_modules
+swiper-frontend/node_modules
+node_modules
+swiper-frontend/.next
+swiper-frontend/out
+swiper-backend/.bin
+swiper-backend/dist
+.DS_Store

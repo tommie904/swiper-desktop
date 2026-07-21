@@ -1,0 +1,17 @@
+{
+    "navEndpoints": {
+        "downloader": "/",
+        "settings": "/settings",
+        "serviceStatus": "/stats",
+        "about": "/about"
+    },
+    "paramNames": {
+        "tokenId": "TOKENID"
+    },
+    "githubUrl": "https://github.com/tommie904/swiper-desktop",
+    "portfolioUrl": "https://uzoekume.vercel.app/",
+    "programName": "Swiper",
+    "tooltipDelay": 150,
+    "frontendVersion": "2026-07-20",
+    "backendVersion": "2026-07-20"
+}

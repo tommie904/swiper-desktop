@@ -1,0 +1,151 @@
+// Libraries
+const express = require('express');
+const { z } = require('zod');
+
+const { formatResponse } = require('../../../utils/response');
+const { StatusCodes } = require('http-status-codes');
+const { dlpDownload } = require('../../../utils/yt-dlp');
+const { ProcessingPhrases, ProcessingCodes } = require('../../../objects/status_definitions');
+const { TitleFormatMapping } = require('../../../objects/dlp_definitions');
+const { insertStatus, updateStatus, recordDownloadStats } = require('../../../db/sqlite');
+const { persistDownload } = require('../../../storage/local-storage');
+const { createQueue } = require('../../../queue/queue');
+
+const mediaProcessingQueue = createQueue()
+
+// Zod schema for request body
+const processSchema = z.object({
+    inputURL: z.string().url().refine(u => /^https?:\/\//i.test(u), { message: 'Only http/https URLs are allowed' }),
+    downloadOptions: z.object({
+        height: z.number().int().positive().optional(),
+        preferredCodec: z.enum(['libx264', 'libx265', 'libvpx-vp8', 'libvpx-vp9']).optional(),
+        videoExtension: z.enum(['mp4', 'webm', 'mpeg']).optional(),
+        audioCodec: z.enum(['opus', 'flac', 'aac', 'vorbis']).optional(),
+        audioExtension: z.enum(['mp3', 'm4a', 'webm', 'wav', 'ogg', 'flac']).optional(),
+        titleFormat: z.enum(['normal', 'nerdy', 'pretty', 'shortened']).optional(),
+        videoUnmuted: z.boolean().optional(),
+        embedMetadata: z.boolean().optional(),
+        audioOnly: z.boolean().optional(),
+        disablePostProcessing: z.boolean().optional(),
+        fallbackOnProcessingFailure: z.boolean().optional(),
+        creatorMode: z.boolean().optional(),
+        audioQuality: z.number().int().min(0).max(10).optional(),
+        downloadDirectory: z.string().optional(),
+        downloadSubtitles: z.boolean().optional(),
+        subtitleLanguage: z.string().optional(),
+        embedChapters: z.boolean().optional(),
+        sponsorblockRemove: z.boolean().optional(),
+        rateLimit: z.string().optional(),
+        extraArgs: z.string().optional(),
+    }).optional(),
+});
+
+// Sqids
+const Sqids = require('sqids').default
+const sqids = new Sqids({
+    alphabet: 'FxnXM1kBN6cuhsAvjW3Co7l2RePyY8DwaU04Tzt9fHQrqSVKdpimLGIJOgb5ZE',
+})
+
+// Queue processing
+mediaProcessingQueue.process(async (job) => {
+    const { tokenId, inputURL, options } = job.data
+
+    updateStatus(tokenId, { status: ProcessingPhrases.PROCESSING, statusCode: ProcessingCodes.PROCESSING })
+
+    // dlpDownload calls this as it moves through downloading/converting so the status page can show real progress
+    const downloadResponse = await dlpDownload(tokenId, inputURL, null, options, (patch) => updateStatus(tokenId, patch))
+
+    if (!downloadResponse?.localPath) {
+        const status = downloadResponse?.message ? `${ProcessingPhrases.FAILED} (${downloadResponse.message})` : ProcessingPhrases.FAILED
+        updateStatus(tokenId, { status, statusCode: ProcessingCodes.FAILED })
+        return
+    }
+
+    const persistedPath = await persistDownload(tokenId, downloadResponse.localPath, downloadResponse.videoName, options.downloadDirectory)
+
+    const status = downloadResponse?.fallback
+        ? `Warning: couldn't convert to your requested format, kept the original instead (${downloadResponse.fallbackReason}).`
+        : ProcessingPhrases.COMPLETED
+
+    updateStatus(tokenId, {
+        status,
+        statusCode: ProcessingCodes.COMPLETED,
+        fallback: !!downloadResponse?.fallback,
+        downloadURL: `/api/v1/processing/file/${tokenId}`,
+        thumbnailUrl: '',
+        mediaTitle: downloadResponse?.fileInfo?.mediaTitle,
+        mediaLength: Number(downloadResponse?.fileInfo?.mediaLength || 0),
+        fileSize: Number(downloadResponse?.fileInfo?.fileSize || 0),
+        fileCodec: downloadResponse?.fileInfo?.fileCodec,
+        fileType: downloadResponse?.fileInfo?.fileType,
+        fileName: downloadResponse?.videoName,
+        fileFormat: downloadResponse?.fileInfo?.fileFormat,
+        localFilePath: persistedPath,
+    })
+
+    try {
+        recordDownloadStats(downloadResponse?.fileInfo?.fileSize)
+    } catch (statsErr) {
+        console.error('Failed to update stats:', statsErr)
+    }
+})
+
+mediaProcessingQueue.onFailed((job, err) => {
+    console.error(`Job for ${job?.data?.tokenId} failed:`, err)
+    const { tokenId } = job.data
+    updateStatus(tokenId, { status: ProcessingPhrases.FAILED, statusCode: ProcessingCodes.FAILED })
+})
+
+// Define express
+const router = express.Router();
+router.post('/processing/process', async (req, res) => {
+    // Begin processing and return a 200 if processing has started
+    // Generate a token ID for later use
+    // Update the SQLite entry as the video is processed, so the status endpoint can fetch from it
+    // After processing is done populate the downloadURL field
+
+    let tokenId = null;
+
+    try {
+        const parsed = processSchema.safeParse(req.body)
+        if (!parsed.success) {
+            return formatResponse(res, StatusCodes.BAD_REQUEST, parsed.error.flatten().fieldErrors)
+        }
+
+        const inputURL = parsed.data.inputURL
+        const downloadOptions = parsed.data.downloadOptions
+        tokenId = sqids.encode([Date.now(), Math.floor(Math.random() * 1000000)])
+
+        const options = {
+            height: 1080,
+            preferredCodec: 'libx264',
+            videoUnmuted: true,
+            embedMetadata: true,
+            titleFormat: TitleFormatMapping['normal'],
+            videoExtension: 'mp4',
+            audioCodec: 'aac',
+            audioExtension: 'm4a',
+            audioOnly: false,
+            audioQuality: 0,
+            disablePostProcessing: false,
+            fallbackOnProcessingFailure: false,
+            creatorMode: false,
+            ...(downloadOptions ?? {}),
+        }
+        options.titleFormat = TitleFormatMapping[options.titleFormat] ?? options.titleFormat
+
+        insertStatus({ tokenId, originalURL: inputURL, downloadURL: null, status: ProcessingPhrases.QUEUED, statusCode: ProcessingCodes.QUEUED })
+
+        mediaProcessingQueue.add({ tokenId, inputURL, options })
+
+        formatResponse(res, StatusCodes.OK, { tokenId })
+    } catch (ex) {
+        console.error(ex)
+        if (tokenId) {
+            updateStatus(tokenId, { status: ProcessingPhrases.FAILED, statusCode: ProcessingCodes.FAILED })
+        }
+        formatResponse(res, StatusCodes.INTERNAL_SERVER_ERROR, 'Could not queue your request, please try again.')
+    }
+});
+
+module.exports = router;
