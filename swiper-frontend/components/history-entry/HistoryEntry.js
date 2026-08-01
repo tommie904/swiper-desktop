@@ -2,12 +2,13 @@
 
 import { FETCHER, resolveProcessStatusRequest } from "../../src/app/api-endpoints"
 import { Accordion, IconChevronDown, Link, Spinner, toast } from "@heroui/react"
+import { QueueListIcon } from "@heroicons/react/24/solid"
 import { useEffect, useState } from "react"
 import useSWR from "swr"
 import { useTranslations } from "next-intl"
 import { confirmDialog } from "../confirm-dialog/ConfirmDialog"
 
-const HistoryEntry = ({ tokenId, onDelete, onDeleteWithFile, onShowDetails }) => {
+const HistoryEntry = ({ tokenId, jobId, batchId, color, batchName, onDelete, onDeleteWithFile, onShowDetails }) => {
     const t = useTranslations('History')
     const tCommon = useTranslations('Common')
 
@@ -52,12 +53,15 @@ const HistoryEntry = ({ tokenId, onDelete, onDeleteWithFile, onShowDetails }) =>
         : 'opacity-75'
 
     return (
-        <Accordion.Item id={tokenId}>
+        <Accordion.Item id={jobId ?? tokenId}>
             <Accordion.Heading>
                 <Accordion.Trigger>
                     <div className='flex flex-col gap-1'>
-                        <p className='font-bold'>{[filename, sessionId].filter(Boolean).join(' • ')}</p>
-                        <p className={statusClass}>{status ?? <Spinner width={18} height={18}/>}</p>
+                        <p className='font-bold flex flex-row items-center gap-2' style={batchId ? { color } : undefined}>
+                            {batchId && <QueueListIcon className='w-4 h-4 shrink-0' />}
+                            {[filename, sessionId, batchId ? batchName : null].filter(Boolean).join(' • ')}
+                        </p>
+                        <p className={`${statusClass} line-clamp-3`}>{status ?? <Spinner width={18} height={18}/>}</p>
                     </div>
                     <Accordion.Indicator>
                         <IconChevronDown />

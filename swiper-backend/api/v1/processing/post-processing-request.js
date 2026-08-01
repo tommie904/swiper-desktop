@@ -18,18 +18,23 @@ const mediaProcessingQueue = createQueue()
 const processSchema = z.object({
     inputURL: z.string().url().refine(u => /^https?:\/\//i.test(u), { message: 'Only http/https URLs are allowed' }),
     downloadOptions: z.object({
-        height: z.number().int().positive().optional(),
-        preferredCodec: z.enum(['libx264', 'libx265', 'libvpx-vp8', 'libvpx-vp9']).optional(),
-        videoExtension: z.enum(['mp4', 'webm', 'mpeg']).optional(),
-        audioCodec: z.enum(['opus', 'flac', 'aac', 'vorbis']).optional(),
-        audioExtension: z.enum(['mp3', 'm4a', 'webm', 'wav', 'ogg', 'flac']).optional(),
+        // 'auto' means "whatever yt-dlp already delivered", skipping ffmpeg for that dimension
+        height: z.union([z.literal('auto'), z.number().int().positive()]).optional(),
+        preferredCodec: z.enum(['auto', 'libx264', 'libx265', 'libvpx', 'libvpx-vp9', 'libaom-av1']).optional(),
+        videoExtension: z.enum(['auto', 'mp4', 'webm', 'mkv', 'mov', 'mpeg']).optional(),
+        audioCodec: z.enum(['auto', 'opus', 'flac', 'aac', 'vorbis', 'mp3', 'alac', 'pcm_s16le']).optional(),
+        audioExtension: z.enum(['auto', 'mp3', 'm4a', 'webm', 'wav', 'ogg', 'flac', 'aac', 'opus']).optional(),
         titleFormat: z.enum(['normal', 'nerdy', 'pretty', 'shortened']).optional(),
         videoUnmuted: z.boolean().optional(),
         embedMetadata: z.boolean().optional(),
         audioOnly: z.boolean().optional(),
         disablePostProcessing: z.boolean().optional(),
         fallbackOnProcessingFailure: z.boolean().optional(),
+<<<<<<< Updated upstream
         audioQuality: z.number().int().min(0).max(10).optional(),
+=======
+        creatorMode: z.boolean().optional(),
+>>>>>>> Stashed changes
         downloadDirectory: z.string().optional(),
         downloadSubtitles: z.boolean().optional(),
         subtitleLanguage: z.string().optional(),
@@ -132,7 +137,6 @@ router.post('/processing/process', async (req, res) => {
             audioCodec: 'aac',
             audioExtension: 'm4a',
             audioOnly: false,
-            audioQuality: 0,
             disablePostProcessing: false,
             fallbackOnProcessingFailure: false,
             ...(downloadOptions ?? {}),

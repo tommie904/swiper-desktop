@@ -158,14 +158,19 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
 
     // Mesh gradient colors per status, the component fades between these on its own when they change
     const statusCode = data?.message?.statusCode
+<<<<<<< Updated upstream
     const meshColors = data?.message?.expired
         ? ["#2f2510", "#000000", "#1f1a0a", "#000000"]
         : statusCode === 'COMPLETED' ? ["#0f2f1a", "#000000", "#0a1f10", "#000000"]
+=======
+    const isFailed = statusCode === 'FAILED'
+    const meshColors = statusCode === 'COMPLETED' ? ["#0f2f1a", "#000000", "#0a1f10", "#000000"]
+>>>>>>> Stashed changes
         : statusCode === 'FAILED' ? ["#2f0f0f", "#000000", "#1f0a0a", "#000000"]
         : ["#0f0f0f", "#000000", "#0f0f0f", "#000000"]
 
     return (
-        <div className=' bg-black flex flex-col gap-4 pb-6 px-6 h-full'>
+        <div className=' bg-black flex flex-col gap-4 pb-6 px-6 min-h-full'>
             <MeshGradient options={{
                 appearance: "smooth",
                 animationSpeed: "1.5",
@@ -186,7 +191,7 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
                 <p>{t('fetchingFrom', { hostname: (hostname || domainInfo?.hostname) || t('invalidOrigin') })}</p>
             </div>
 
-            <div className='z-10 flex flex-col-reverse gap-6 h-full'>
+            <div className='z-10 flex flex-col-reverse gap-6 min-h-full'>
                 {/* footer */}
 
                 {/* cli */}
@@ -200,13 +205,19 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
                         <p className='font-black text-xl mb-4'>{t('working')}</p>
                     }
 
-                    {/* Normal fetching status (good statuscode) */}
-                    {data?.responseCode == StatusCodes.OK && data?.message ?
-                        <CliEntry className={data?.message?.downloadURL ? 'text-green-700' : 'text-white'} prefix={data?.message?.downloadURL && !isLoading && isValidUrl ? CliPrefixes.success : <Spinner />}> {[(data?.message?.downloadURL || isValidUrl)  ? t('statusFetchedMedia') : getStatusLabel(), data?.message?.originalURL || null].filter((v,i)=>v).join(' - ')}</CliEntry>
-                        :
-                        <CliEntry className={'text-red-800'} prefix={CliPrefixes.error}>{[t('errorFetchingMedia'), data?.message?.status].filter((v,i)=>v).join(' - ')}</CliEntry>
-                    }
+                    {/* scrolls on its own so a long error/log doesn't blow out the modal's height */}
+                    <div className='flex flex-col gap-1 max-h-64 overflow-y-auto pr-1'>
+                        {/* Normal fetching status (good statuscode), but a FAILED job still needs its own indicator instead of spinning forever */}
+                        {data?.responseCode == StatusCodes.OK && data?.message ?
+                            isFailed ?
+                                <CliEntry className='text-red-800' prefix={CliPrefixes.error}>{[t('errorFetchingMedia'), data?.message?.status].filter((v,i)=>v).join(' - ')}</CliEntry>
+                            :
+                                <CliEntry className={data?.message?.downloadURL ? 'text-green-700' : 'text-white'} prefix={data?.message?.downloadURL && !isLoading && isValidUrl ? CliPrefixes.success : <Spinner />}> {[(data?.message?.downloadURL || isValidUrl)  ? t('statusFetchedMedia') : getStatusLabel(), data?.message?.originalURL || null].filter((v,i)=>v).join(' - ')}</CliEntry>
+                            :
+                            <CliEntry className={'text-red-800'} prefix={CliPrefixes.error}>{[t('errorFetchingMedia'), data?.message?.status].filter((v,i)=>v).join(' - ')}</CliEntry>
+                        }
 
+<<<<<<< Updated upstream
                     {/* Only show a bar while ffmpeg is actually converting, we don't get percentages during the yt-dlp download step */}
                     {isConverting && typeof progress === 'number' &&
                         <ProgressBar value={progress} minValue={0} maxValue={100} className='mt-2'>
@@ -215,10 +226,21 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
                             </ProgressBar.Track>
                         </ProgressBar>
                     }
+=======
+                        {/* Only show a bar while ffmpeg is actually converting, percentages aren't available during the yt-dlp download step */}
+                        {isConverting && typeof progress === 'number' &&
+                            <ProgressBar value={progress} minValue={0} maxValue={100} className='mt-2'>
+                                <ProgressBar.Track>
+                                    <ProgressBar.Fill />
+                                </ProgressBar.Track>
+                            </ProgressBar>
+                        }
+>>>>>>> Stashed changes
 
-                    {/* logs */}
-                    <div className='mt-4'></div>
-                    {cliLogs.map((v, i) => <CliEntry key={i} className={v?.className} prefix={v?.prefix} >{v?.content}</CliEntry>)}
+                        {/* logs */}
+                        <div className='mt-4'></div>
+                        {cliLogs.map((v, i) => <CliEntry key={i} className={v?.className} prefix={v?.prefix} >{v?.content}</CliEntry>)}
+                    </div>
                 </div>
             </div>
         </div>

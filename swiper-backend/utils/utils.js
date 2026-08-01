@@ -1,5 +1,6 @@
 const { platform } = require('node:process');
 const path = require('node:path');
+const fs = require('node:fs');
 const config = require('../config');
 
 // Is object empty ?
@@ -26,4 +27,26 @@ function getYtDlpBinary() {
     }
 }
 
-module.exports = { isEmpty, getYtDlpBinary }
+// ffmpeg and ffprobe, co-located so yt-dlp's --ffmpeg-location finds both. Packaged: electron-builder
+// puts them there at build time, a real resourcesPath dir, never inside app.asar. Dev: mirror the two
+// separate node_modules packages into one local scratch dir instead.
+function getFfmpegBinaries() {
+    const binaryName = (name) => platform === 'win32' ? `${name}.exe` : name
+
+    if (config.isPackaged) {
+        const dir = path.join(process.resourcesPath, 'lib', 'ffmpeg')
+        return { dir, ffmpeg: path.join(dir, binaryName('ffmpeg')), ffprobe: path.join(dir, binaryName('ffprobe')) }
+    }
+
+    const realFfmpeg = require('ffmpeg-static')
+    const realFfprobe = require('ffprobe-static').path
+    const dir = path.join(__dirname, '..', '.bin', 'ffmpeg')
+    fs.mkdirSync(dir, { recursive: true })
+    const ffmpeg = path.join(dir, path.basename(realFfmpeg))
+    const ffprobe = path.join(dir, path.basename(realFfprobe))
+    if (!fs.existsSync(ffmpeg)) fs.copyFileSync(realFfmpeg, ffmpeg)
+    if (!fs.existsSync(ffprobe)) fs.copyFileSync(realFfprobe, ffprobe)
+    return { dir, ffmpeg, ffprobe }
+}
+
+module.exports = { isEmpty, getYtDlpBinary, getFfmpegBinaries }

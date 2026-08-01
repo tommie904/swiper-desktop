@@ -1,9 +1,10 @@
 'use client'
 
-import { Label, Link, Tooltip } from "@heroui/react";
+import { Link, Tooltip } from "@heroui/react";
 import { useTranslations } from 'next-intl';
 import SwiperData from "../../src/app/programdata.json"
 import useModalStore from "../../stores/modalStore";
+import { showChangelog } from "../changelog-dialog/ChangelogDialog";
 
 // Pulled out of layout.js since a component can't useTranslations() for JSX it renders inside its own provider
 const Footer = () => {
@@ -25,15 +26,23 @@ const Footer = () => {
                     <Tooltip.Trigger>
                         <Link onPress={() => {
                             toggleModal(tLayout('privacyModalBody'))
-                        }} className={"no-underline hover:underline"}>{tLayout('privacy')}</Link>
+                        }} className={"no-underline hover:underline opacity-90"}>{tLayout('privacy')}</Link>
                     </Tooltip.Trigger>
                     <Tooltip.Content>
                         <p>{tLayout('privacyTooltip')}</p>
                     </Tooltip.Content>
                 </Tooltip>
 
-                {/* version and "copyright" year lol */}
-                <Label className='opacity-35'>{tLayout('version', { version: SwiperData.frontendVersion })}</Label>
+                <Tooltip delay={SwiperData.tooltipDelay}>
+                    <Tooltip.Trigger>
+                        <Link onPress={() => {
+                            showChangelog(tLayout('version', { version: SwiperData.frontendVersion }))
+                        }} className={"no-underline hover:underline opacity-90"}>{tLayout('version', { version: SwiperData.frontendVersion })}</Link>
+                    </Tooltip.Trigger>
+                    <Tooltip.Content>
+                        <p>{tLayout('changelogTooltip')}</p>
+                    </Tooltip.Content>
+                </Tooltip>
             </div>
         </footer>
     )

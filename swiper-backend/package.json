@@ -46,7 +46,9 @@
       "**/*",
       "!lib/yt-dlp/**",
       "!.bin/**",
-      "!data/**"
+      "!data/**",
+      "!node_modules/ffmpeg-static/**",
+      "!node_modules/ffprobe-static/**"
     ],
     "extraResources": [
       {
@@ -59,23 +61,35 @@
         ]
       },
       {
+        "from": "node_modules/ffmpeg-static",
+        "to": "lib/ffmpeg",
+        "filter": ["ffmpeg.exe", "ffmpeg"]
+      },
+      {
         "from": "../swiper-frontend/out",
         "to": "frontend"
       }
     ],
     "asarUnpack": [
-      "node_modules/better-sqlite3/**",
-      "node_modules/ffmpeg-static/**",
-      "node_modules/ffprobe-static/**"
+      "node_modules/better-sqlite3/**"
     ],
     "win": {
-      "target": ["nsis", "portable"]
+      "target": ["nsis", "portable"],
+      "extraResources": [
+        { "from": "node_modules/ffprobe-static/bin/win32/x64", "to": "lib/ffmpeg" }
+      ]
     },
     "mac": {
-      "target": "dmg"
+      "target": "dmg",
+      "extraResources": [
+        { "from": "node_modules/ffprobe-static/bin/darwin/x64", "to": "lib/ffmpeg" }
+      ]
     },
     "linux": {
-      "target": "AppImage"
+      "target": "AppImage",
+      "extraResources": [
+        { "from": "node_modules/ffprobe-static/bin/linux/x64", "to": "lib/ffmpeg" }
+      ]
     }
   }
 }

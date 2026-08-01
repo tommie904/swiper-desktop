@@ -8,7 +8,7 @@
   --card-bg: rgba(0, 0, 0, 1);
   --padding: 2rem;
   --global-animation-scale: .75s;
-  --blur-radius: 4rem;
+  --blur-radius: 48px;
 }
 
 @layer utilities {
@@ -149,6 +149,28 @@
 .toast__title,
 .toast__description {
   white-space: nowrap;
+}
+
+/* not a blanket `*` selector — @heroui/styles/base.css disabled its own global scrollbar rule over backdrop click-to-close bugs */
+html,
+.scroll-shadow,
+textarea {
+  scrollbar-color: color-mix(in oklch, var(--scrollbar) 50%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklch, var(--scrollbar) 50%, transparent);
+  border-radius: 9999px;
 }
 
 body {
