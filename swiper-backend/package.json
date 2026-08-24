@@ -85,6 +85,7 @@
     ],
     "win": {
       "target": ["nsis", "portable", "zip"],
+      "artifactName": "swiper-${version}-portable-${os}-${arch}.${ext}",
       "extraResources": [
         { "from": "node_modules/ffprobe-static/bin/win32/x64", "to": "lib/ffmpeg" }
       ]
@@ -93,7 +94,7 @@
       "artifactName": "swiper-${version}-setup-${os}-${arch}.${ext}"
     },
     "portable": {
-      "artifactName": "swiper-${version}-portable-${os}-${arch}.${ext}"
+      "artifactName": "swiper-${version}-quickstart-${os}-${arch}.${ext}"
     },
     "mac": {
       "target": ["dmg", "zip"],
