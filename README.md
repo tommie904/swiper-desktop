@@ -1,6 +1,6 @@
 # Swiper
 
-A cross-platform desktop app that downloads media from a URL using `yt-dlp`, with optional re-encoding via `ffmpeg` before saving to disk. Runs entirely offline, no account or hosted service.
+A cross-platform desktop app that downloads media from a URL using `yt-dlp`, with optional re-encoding via `ffmpeg` before saving to disk.
 
 Built with a Next.js UI and an Express backend, packaged together inside Electron.
 
@@ -8,7 +8,6 @@ Built with a Next.js UI and an Express backend, packaged together inside Electro
 
 - Download video or audio from a URL, with resolution, codec, and container selection
 - Optional re-encoding via ffmpeg: video/audio codec, container, mute video, subtitles, chapters, SponsorBlock segment removal
-- A high-quality encode preset ("Creator mode") for footage intended for further editing
 - Playlist downloads are bundled into a zip instead of re-encoding each file individually
 - Local download history, with a private mode that skips history entirely
 - Reveal-in-folder, native completion notifications, custom download directory picker
@@ -17,7 +16,7 @@ Built with a Next.js UI and an Express backend, packaged together inside Electro
 
 ## Tech stack
 
-**Frontend** (`swiper-frontend/`): Next.js 16 (App Router, static export) + React 19, HeroUI, Tailwind CSS v4, SWR, Zustand, next-intl, Motion.
+**Frontend** (`swiper-frontend/`): Next.js 16 (App Router, static export) + React 19, next-intl.
 
 **Backend** (`swiper-backend/`): Express + Zod, better-sqlite3 for local job/status storage, a small in-process job queue, `yt-dlp` (bundled binary) for extraction, `fluent-ffmpeg` for transcoding, pino for logging.
 
