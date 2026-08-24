@@ -30,11 +30,8 @@ const processSchema = z.object({
         audioOnly: z.boolean().optional(),
         disablePostProcessing: z.boolean().optional(),
         fallbackOnProcessingFailure: z.boolean().optional(),
-<<<<<<< Updated upstream
-        audioQuality: z.number().int().min(0).max(10).optional(),
-=======
         creatorMode: z.boolean().optional(),
->>>>>>> Stashed changes
+        privateMode: z.boolean().optional(),
         downloadDirectory: z.string().optional(),
         downloadSubtitles: z.boolean().optional(),
         subtitleLanguage: z.string().optional(),
@@ -81,7 +78,7 @@ mediaProcessingQueue.process(async (job) => {
         fallback: !!downloadResponse?.fallback,
         downloadURL: `/api/v1/processing/file/${tokenId}`,
         thumbnailUrl: '',
-        mediaTitle: downloadResponse?.fileInfo?.mediaTitle,
+        mediaTitle: options.privateMode ? null : downloadResponse?.fileInfo?.mediaTitle,
         expirationDate: expDate,
         mediaLength: Number(downloadResponse?.fileInfo?.mediaLength || 0),
         fileSize: Number(downloadResponse?.fileInfo?.fileSize || 0),
@@ -92,10 +89,12 @@ mediaProcessingQueue.process(async (job) => {
         localFilePath: persistedPath,
     })
 
-    try {
-        recordDownloadStats(downloadResponse?.fileInfo?.fileSize)
-    } catch (statsErr) {
-        console.error('Failed to update stats:', statsErr)
+    if (!options.privateMode) {
+        try {
+            recordDownloadStats(downloadResponse?.fileInfo?.fileSize)
+        } catch (statsErr) {
+            console.error('Failed to update stats:', statsErr)
+        }
     }
 })
 
@@ -143,7 +142,8 @@ router.post('/processing/process', async (req, res) => {
         }
         options.titleFormat = TitleFormatMapping[options.titleFormat] ?? options.titleFormat
 
-        insertStatus({ tokenId, originalURL: inputURL, expired: false, downloadURL: null, status: ProcessingPhrases.QUEUED, statusCode: ProcessingCodes.QUEUED })
+        // Private mode: still need a status row to track progress, just don't remember the source URL in it
+        insertStatus({ tokenId, originalURL: options.privateMode ? null : inputURL, expired: false, downloadURL: null, status: ProcessingPhrases.QUEUED, statusCode: ProcessingCodes.QUEUED })
 
         mediaProcessingQueue.add({ tokenId, inputURL, options })
 

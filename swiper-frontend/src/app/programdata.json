@@ -8,15 +8,10 @@
     "paramNames": {
         "tokenId": "TOKENID"
     },
-    "githubUrl": "https://github.com/tommie904/swiper-downloader",
+    "githubUrl": "https://github.com/tommie904/swiper-desktop",
     "portfolioUrl": "https://uzoekume.vercel.app/",
     "programName": "Swiper",
-<<<<<<< Updated upstream
-    "frontendVersion": "2026-07-18",
-    "backendVersion": "2026-07-18"
-=======
     "tooltipDelay": 150,
     "frontendVersion": "2026-07-21",
     "backendVersion": "2026-07-21"
->>>>>>> Stashed changes
 }

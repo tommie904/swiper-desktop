@@ -158,15 +158,11 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
 
     // Mesh gradient colors per status, the component fades between these on its own when they change
     const statusCode = data?.message?.statusCode
-<<<<<<< Updated upstream
+    const isFailed = statusCode === 'FAILED'
     const meshColors = data?.message?.expired
         ? ["#2f2510", "#000000", "#1f1a0a", "#000000"]
         : statusCode === 'COMPLETED' ? ["#0f2f1a", "#000000", "#0a1f10", "#000000"]
-=======
-    const isFailed = statusCode === 'FAILED'
-    const meshColors = statusCode === 'COMPLETED' ? ["#0f2f1a", "#000000", "#0a1f10", "#000000"]
->>>>>>> Stashed changes
-        : statusCode === 'FAILED' ? ["#2f0f0f", "#000000", "#1f0a0a", "#000000"]
+        : isFailed ? ["#2f0f0f", "#000000", "#1f0a0a", "#000000"]
         : ["#0f0f0f", "#000000", "#0f0f0f", "#000000"]
 
     return (
@@ -217,16 +213,6 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
                             <CliEntry className={'text-red-800'} prefix={CliPrefixes.error}>{[t('errorFetchingMedia'), data?.message?.status].filter((v,i)=>v).join(' - ')}</CliEntry>
                         }
 
-<<<<<<< Updated upstream
-                    {/* Only show a bar while ffmpeg is actually converting, we don't get percentages during the yt-dlp download step */}
-                    {isConverting && typeof progress === 'number' &&
-                        <ProgressBar value={progress} minValue={0} maxValue={100} className='mt-2'>
-                            <ProgressBar.Track>
-                                <ProgressBar.Fill />
-                            </ProgressBar.Track>
-                        </ProgressBar>
-                    }
-=======
                         {/* Only show a bar while ffmpeg is actually converting, percentages aren't available during the yt-dlp download step */}
                         {isConverting && typeof progress === 'number' &&
                             <ProgressBar value={progress} minValue={0} maxValue={100} className='mt-2'>
@@ -235,7 +221,6 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
                                 </ProgressBar.Track>
                             </ProgressBar>
                         }
->>>>>>> Stashed changes
 
                         {/* logs */}
                         <div className='mt-4'></div>

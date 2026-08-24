@@ -3,8 +3,16 @@
   "version": "0.1.0",
   "description": "Swiper",
   "author": "uzo",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tommie904/swiper-desktop.git"
+  },
   "private": true,
   "main": "electron-main.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node app.js",
     "electron": "electron .",
@@ -42,6 +50,8 @@
     "directories": {
       "output": "dist"
     },
+    "publish": null,
+    "artifactName": "swiper-${version}-${os}-${arch}.${ext}",
     "files": [
       "**/*",
       "!lib/yt-dlp/**",
@@ -74,19 +84,25 @@
       "node_modules/better-sqlite3/**"
     ],
     "win": {
-      "target": ["nsis", "portable"],
+      "target": ["nsis", "portable", "zip"],
       "extraResources": [
         { "from": "node_modules/ffprobe-static/bin/win32/x64", "to": "lib/ffmpeg" }
       ]
     },
+    "nsis": {
+      "artifactName": "swiper-${version}-setup-${os}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "swiper-${version}-portable-${os}-${arch}.${ext}"
+    },
     "mac": {
-      "target": "dmg",
+      "target": ["dmg", "zip"],
       "extraResources": [
         { "from": "node_modules/ffprobe-static/bin/darwin/x64", "to": "lib/ffmpeg" }
       ]
     },
     "linux": {
-      "target": "AppImage",
+      "target": ["AppImage"],
       "extraResources": [
         { "from": "node_modules/ffprobe-static/bin/linux/x64", "to": "lib/ffmpeg" }
       ]

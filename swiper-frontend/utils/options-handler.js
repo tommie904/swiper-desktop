@@ -14,6 +14,7 @@ const defaultSettings = {
     audioOnly: false,
     disablePostProcessing: false,
     fallbackOnProcessingFailure: false,
+    creatorMode: false, // near-lossless crf/preset, for footage headed to an editor rather than a viewer
     autoDownload: true,
     downloadHistory: [],
     inputUrl: 'https://www.youtube.com/',

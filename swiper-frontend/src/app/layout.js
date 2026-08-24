@@ -1,6 +1,6 @@
 "use client"
 
-import { Inter, IBM_Plex_Mono, Fira_Mono } from "next/font/google";
+import { Fira_Mono } from "next/font/google";
 import "./globals.css";
 import { Suspense } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
@@ -15,7 +15,6 @@ import useLocaleStore from "../../stores/localeStore";
 import { getMessagesForLocale } from "../../utils/i18n";
 import SwiperToastProvider from "../../components/toast/SwiperToastProvider";
 
-const inter = Inter({ subsets: ["latin"] });
 const fira_mono = Fira_Mono({ weight: "400", subsets: ["latin"] });
 
 export default function RootLayout({ children }) {

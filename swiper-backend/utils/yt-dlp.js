@@ -36,23 +36,6 @@ ensureExecutable(FFMPEG_LOCATION)
 ensureExecutable(FFPROBE_LOCATION)
 ensureExecutable(YTDLP_LOCATION)
 
-<<<<<<< Updated upstream
-// exec() wrapper for await
-async function execAwait(cmd) {
-    try {
-        const { stdout, stderr } = await execPromise(cmd);
-        if (stdout) {
-            console.log(`stderr: ${stdout}`);
-        }
-        if (stderr) {
-            console.log(`stderr: ${stderr}`);
-        }
-        return 0
-    } catch (ex) {
-        console.error(ex);
-        return -1
-    }
-=======
 // Creator mode: near-lossless crf/preset per video codec, for footage headed to an editor rather than a viewer
 const CREATOR_MODE_VIDEO_ARGS = {
     libx264: ['-crf', '16', '-preset', 'slow'],
@@ -103,7 +86,6 @@ const AUDIO_CODEC_CONTAINERS = {
 function splitShellArgs(str) {
     const matches = str.match(/"[^"]*"|'[^']*'|\S+/g) || []
     return matches.map((s) => s.replace(/^["']|["']$/g, ''))
->>>>>>> Stashed changes
 }
 
 // Extra yt-dlp flags from settings, all off by default. Add more as another if line
@@ -135,11 +117,6 @@ class CancelledError extends Error {
     }
 }
 
-<<<<<<< Updated upstream
-// TODO : videoFormat will be an object with codec and extension name for the values
-// onUpdate is optional, lets the caller (the queue job) push live status/progress into the db as we go
-const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080, preferredCodec: 'libx264', audioCodec: 'opus', videoUnmuted: true, embedMetadata: true, titleFormat: YTDLPTitleFormats.NORMAL, videoExtension: 'mp4', audioExtension: 'mp3', audioOnly: false, audioQuality: 0, disablePostProcessing: false }*/, onUpdate = () => {}) => {
-=======
 const isCancellation = (ex, signal) => ex?.name === 'CancelledError' || ex?.name === 'AbortError' || ex?.code === 'ABORT_ERR' || !!signal?.aborted
 
 // Wipes whatever a job left in the scratch folder, both the per-token dir and the playlist zip
@@ -151,7 +128,6 @@ async function cleanupScratch(tokenId) {
 
 // argv array, not a shell string — yt-dlp is executed directly, no shell parses these values
 async function executeYTDLP(args, signal) {
->>>>>>> Stashed changes
     try {
         const { stdout, stderr } = await execFileAwait(YTDLP_LOCATION, args, { maxBuffer: 1024 * 1024 * 20, signal })
         if (stdout) console.log(`stdout: ${stdout}`)
@@ -270,18 +246,11 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
         command.push('--ffmpeg-location', FFMPEG_DIR)
         command.push('--ignore-errors')
         // no --no-playlist here anymore, yt-dlp figures out on its own whether the url is a playlist
-<<<<<<< Updated upstream
-        //command.push(`-f "best[height<=${options.height}]+bestaudio/best[height>=${options.height}]+bestaudio"`); // Get the closest resolution, wheather it's greater than or less than our desired height, it'll be resized with FFMPEG later
-        //command.push('-f bestvideo*+bestaudio/best')
-        command.push(`-o "${path.join(output_dir, options.titleFormat).replace(/\\$/g, '')}"`); // Output formatting
-        command.push(`"${url}"`); // URL input
-=======
         // %(playlist_index&{} - |)s only renders inside a playlist, so same-titled items stop colliding
         // and silently overwriting each other, without touching the filename on a normal single download
         const titleTemplate = path.join(output_dir, `%(playlist_index&{} - |)s${options.titleFormat}`).replace(/\\$/g, '')
         command.push('-o', titleTemplate) // Output formatting
         command.push(url) // URL input
->>>>>>> Stashed changes
         console.log(command) // Debugging (prints the compiled command to the console)
 
         // Let the frontend know we've actually started pulling the file down
@@ -337,14 +306,7 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
                 }
 
                 try {
-<<<<<<< Updated upstream
-                    // Now we're onto the ffmpeg step, tell the frontend we're converting
-                    onUpdate({ status: ProcessingPhrases.CONVERTING, statusCode: ProcessingCodes.CONVERTING, progress: 0 })
-
-                    // Probe the raw download for its actual height before deciding whether to compress it
-=======
                     // Probe the raw download for its actual height, which streams it actually has, and its duration
->>>>>>> Stashed changes
                     var actualHeight = null
                     var hasVideoStream = false
                     var hasAudioStream = false
@@ -416,8 +378,6 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
 
                         if (outputMaps) video.outputOptions(outputMaps)
 
-<<<<<<< Updated upstream
-=======
                         // Creator mode: swap the encoder's default crf for a near-lossless one, bigger files but safe for re-editing
                         if (resolvedOptions.creatorMode) {
                             const videoArgs = CREATOR_MODE_VIDEO_ARGS[resolvedOptions.preferredCodec.trim()]
@@ -428,7 +388,6 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
                             }
                         }
 
->>>>>>> Stashed changes
                         // Compress the video if the requested height is smaller than the actual video height
                         if (resolvedOptions.height < actualHeight) {
                             video.size(`?x${Number(resolvedOptions.height)}`) // ?x<height> keeps width proportional, height was in the wrong slot before
@@ -447,14 +406,11 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
                             .audioCodec(resolvedOptions.audioCodec.trim())
                             .outputFormat(resolveMuxer(resolvedOptions.audioExtension.trim()))
                             .noVideo()
-<<<<<<< Updated upstream
-=======
 
                         if (resolvedOptions.creatorMode) {
                             const audioArgs = CREATOR_MODE_AUDIO_ARGS[resolvedOptions.audioCodec.trim()]
                             if (audioArgs) video.outputOptions(audioArgs)
                         }
->>>>>>> Stashed changes
                     }
 
                     // FFMPEG events

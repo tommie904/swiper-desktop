@@ -78,11 +78,12 @@ const DownloaderPageContent = () => {
             const resolvedDomain = getDomainInformation(inputURL)
             setFaviconURL(resolvedDomain.favicon)
             setHostname(resolvedDomain.hostname)
-            modifySettings('inputUrl', inputURL)
+            // Private mode means don't remember what was typed, not just don't show history
+            if (!privateMode) modifySettings('inputUrl', inputURL)
         } catch (ex) {
             setFaviconURL('')
         }
-    }, [inputURL, isBatch]);
+    }, [inputURL, isBatch, privateMode]);
 
     const postSingleUrl = async (url) => {
         const requestBody = {
@@ -107,19 +108,6 @@ const DownloaderPageContent = () => {
             const newTokenId = await postSingleUrl(url)
             if (!newTokenId) return
 
-<<<<<<< Updated upstream
-                if (showHistory) {
-                    // queue box handles it, just toast that we started
-                    appendToHistory(newTokenId)
-                    setDownloadHistory(prev => [newTokenId, ...prev])
-                    setExpandedHistoryKeys(prev => new Set(prev).add(newTokenId))
-                    toast(t('downloadStarted'))
-                } else {
-                    // no queue box visible, fall back to the modal
-                    settokenIdParam(newTokenId)
-                }
-            });
-=======
             if (showHistory) {
                 const jobId = generateJobId()
                 await appendManyToHistory([{ tokenId: newTokenId, batchId: null, jobId, url }])
@@ -188,7 +176,6 @@ const DownloaderPageContent = () => {
                 },
             ],
         })
->>>>>>> Stashed changes
     }
 
     // Paste from clipboard
@@ -235,41 +222,22 @@ const DownloaderPageContent = () => {
 
             {/* Main body */}
             <SwiperCard className={'w-full'} title={tNav('downloader')} subtext={t('metaDescription')}>
-<<<<<<< Updated upstream
-                <div className='flex flex-col gap-1'>
-                    <InputGroup fullWidth>
-                        {faviconURL.length > 0 &&
-                            <InputGroup.Prefix>
-                                <Image className='rounded-full' src={faviconURL} width={18} height={18} alt='' />
-=======
                 <div className='flex flex-col gap-1 bg-transparent' >
                     <InputGroup fullWidth className={"bg-transparent swiper-style overflow-x-hidden items-center!"}>
                         {faviconURL.length > 0 &&
                             <InputGroup.Prefix className={`bg-transparent transition-opacity duration-300 items-center! pt-0! ${hasMultipleLines ? 'opacity-0' : 'opacity-100'}`}>
                                 <Image className='rounded-full bg-transparent' src={faviconURL} width={18} height={18} alt='' />
->>>>>>> Stashed changes
                             </InputGroup.Prefix>
                         }
                         <InputGroup.TextArea
                             value={inputURL}
-<<<<<<< Updated upstream
-                            className={'swiper-style'}
-=======
                             rows={Math.min(8, Math.max(1, inputURL.split('\n').length))}
                             style={{ fieldSizing: 'content' }}
                             className={'bg-transparent resize-none'}
->>>>>>> Stashed changes
                             aria-label={t('urlInputLabel')}
-                            onChange={(e) => {
-                                setInputURL(e.target.value)
-                                localStorage.setItem('swiper-input-url', e.target.value)
-                            }}
+                            onChange={(e) => setInputURL(e.target.value)}
                         />
-<<<<<<< Updated upstream
-                        <InputGroup.Suffix>
-=======
                         <InputGroup.Suffix className='bg-transparent items-center! pt-0!'>
->>>>>>> Stashed changes
                             <Button variant='light' className='fg-white p-2 bg-transparent' onPress={pasteFromBoard}>{t('paste')}</Button>
                         </InputGroup.Suffix>
                     </InputGroup>
