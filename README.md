@@ -52,7 +52,11 @@ cd swiper-backend && npm start
 
 Then open `http://localhost:2900` in a browser. This serves the same static export from step 2 above — running `swiper-frontend`'s own `npm run dev` (port 3000) will *not* work standalone, since the UI's API calls are relative paths (`/api/v1/...`) with no dev proxy configured, and yt-dlp/ffmpeg won't be resolved without going through the backend's binary path logic.
 
-Outside Electron, data goes to `swiper-backend/data/` (gitignored) instead of the OS `userData` directory Electron would otherwise use — see [Where your data lives](#where-your-data-lives).
+Outside Electron, data goes to `swiper-backend/data/` (gitignored) instead of the OS `userData` directory Electron would otherwise use — see [Where your data lives](#where-your-data-lives) below.
+
+### Where your data lives
+
+The SQLite database and downloaded files live in Electron's standard per-OS `userData`/`downloads` paths (`app.getPath('userData')` / `app.getPath('downloads')`) when running the packaged app, or in `swiper-backend/data/` when running the backend standalone under plain Node. Nothing is ever sent off your machine.
 
 ### Building a release
 
@@ -62,6 +66,8 @@ npm run dist:win    # or dist:mac / dist:linux
 ```
 
 Each of these rebuilds the frontend first, then runs `electron-builder`. Output lands in `swiper-backend/dist/` (gitignored). CI (`.github/workflows/build.yml`) does the same across all three platforms on every push to `main` or `dev`, uploading the installers as a 14-day workflow artifact so a build can be sanity-checked without cutting a release. Pushing a `v*` tag runs the same matrix and additionally opens a draft GitHub Release with the results attached.
+
+The macOS build is ad-hoc signed (no paid Apple Developer account, so full notarization isn't possible), so Gatekeeper will flag it as being from an unidentified developer on first launch. Right-click the app and choose **Open**, or clear the quarantine flag manually with `xattr -cr /Applications/Swiper.app`.
 
 Configuration is minimal: the only environment variable read anywhere is `PORT` (default `2900`), and it's optional.
 
@@ -75,12 +81,13 @@ Configuration is minimal: the only environment variable read anywhere is `PORT` 
 
 ## Contributing
 
-Issues and pull requests are welcome. A few things worth knowing going in:
+This is a solo-maintained project and I'm in school, so review/response times can be slow and inconsistent. Issues and pull requests are still welcome, but **forking is genuinely encouraged** if you want something fixed or added faster than I can get to it.
+
+A few things worth knowing if you do send a PR:
 
 - There's no separate lint/test CI gate yet, `npm run lint` in `swiper-frontend` is the only automated check. Run it, and make sure `npm run build` (frontend) still succeeds, before opening a PR.
 - Keep yt-dlp invocations going through `execFile` with an argv array (see `swiper-backend/utils/yt-dlp.js`), never a shell string — `extraArgs`/`rateLimit` come from user input.
 - Adding a UI locale is one file: drop `messages/<code>.json` into `swiper-frontend/messages/` (mirroring `en.json`'s keys), then add the language to the selector in `swiper-frontend/src/app/settings/page.js`.
-- This is currently a solo-maintained project, so response times may vary — that's expected to change as more people get involved.
 
 ## Libraries
 [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org/), [Next.js](https://nextjs.org/), [Electron](https://www.electronjs.org/), and [HeroUI](https://www.heroui.com/).

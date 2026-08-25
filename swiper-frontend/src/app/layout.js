@@ -14,6 +14,7 @@ import SwiperModal from "../../components/modal/Modal";
 import useLocaleStore from "../../stores/localeStore";
 import { getMessagesForLocale } from "../../utils/i18n";
 import SwiperToastProvider from "../../components/toast/SwiperToastProvider";
+import SplashScreen from "../../components/splash-screen/SplashScreen";
 
 const fira_mono = Fira_Mono({ weight: "400", subsets: ["latin"] });
 
@@ -25,6 +26,8 @@ export default function RootLayout({ children }) {
     <html lang={locale} className="dark tracking-wider ">
       <body className={`${fira_mono.className} `}>
         <NextIntlClientProvider locale={locale} messages={messages}>
+          <SplashScreen/>
+
           {/* Global modal */}
           <SwiperModal/>
 
@@ -35,7 +38,9 @@ export default function RootLayout({ children }) {
             <ClientInit />
             <Titlebar title={`${SwiperData.programName} ${SwiperData.frontendVersion}`} />
             <SwiperNavbar />
-            <NuqsAdapter>{children}</NuqsAdapter>
+            <div id="swiper-children">
+              <NuqsAdapter>{children}</NuqsAdapter>
+            </div>
 
             <Footer />
           </main>

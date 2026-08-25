@@ -1,9 +1,16 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import './Titlebar.css'
 
-// The whole strip is draggable, this is what moves the window since we hid the real titlebar
 const Titlebar = ({title = "Swiper"}) => {
+    const [isMac, setIsMac] = useState(false)
+    useEffect(() => {
+        setIsMac(window.electronAPI?.platform === 'darwin')
+    }, [])
+
+    if (isMac) return null
+
     return (
         <div id="swiper-titlebar">
             <p>{title}</p>
