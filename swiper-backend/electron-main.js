@@ -28,13 +28,15 @@ async function createWindow() {
         height: 800,
         title: 'Swiper',
         backgroundColor: '#000000',
-        roundedCorners: false, // Windows still rounds hidden-titlebar windows by default, we want sharp corners
-        titleBarStyle: 'hidden',
-        titleBarOverlay: {
-            color: '#000000', // matches the strip we draw in the renderer, no visible seam
-            symbolColor: '#ffffff',
-            height: 40,
-        },
+        ...(process.platform !== 'darwin' && {
+            roundedCorners: false,
+            titleBarStyle: 'hidden',
+            titleBarOverlay: {
+                color: '#000000',
+                symbolColor: '#ffffff',
+                height: 40,
+            },
+        }),
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
             contextIsolation: true,

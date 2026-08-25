@@ -6,6 +6,8 @@ import SwiperData from "../../src/app/programdata.json"
 import useModalStore from "../../stores/modalStore";
 import { showChangelog } from "../changelog-dialog/ChangelogDialog";
 
+const SHOW_PRIVACY_LINK = false
+
 // Pulled out of layout.js since a component can't useTranslations() for JSX it renders inside its own provider
 const Footer = () => {
     const toggleModal = useModalStore((s) => s.toggleModal)
@@ -22,16 +24,18 @@ const Footer = () => {
                 <Tooltip.Content>{tLayout('visitPortfolio')}</Tooltip.Content>
             </Tooltip>
             <div className='flex flex-row gap-4 items-center pointer-events-auto'>
-                <Tooltip>
-                    <Tooltip.Trigger>
-                        <Link onPress={() => {
-                            toggleModal(tLayout('privacyModalBody'))
-                        }} className={"no-underline hover:underline opacity-90"}>{tLayout('privacy')}</Link>
-                    </Tooltip.Trigger>
-                    <Tooltip.Content>
-                        <p>{tLayout('privacyTooltip')}</p>
-                    </Tooltip.Content>
-                </Tooltip>
+                {SHOW_PRIVACY_LINK && (
+                    <Tooltip>
+                        <Tooltip.Trigger>
+                            <Link onPress={() => {
+                                toggleModal(tLayout('privacyModalBody'))
+                            }} className={"no-underline hover:underline opacity-90"}>{tLayout('privacy')}</Link>
+                        </Tooltip.Trigger>
+                        <Tooltip.Content>
+                            <p>{tLayout('privacyTooltip')}</p>
+                        </Tooltip.Content>
+                    </Tooltip>
+                )}
 
                 <Tooltip delay={SwiperData.tooltipDelay}>
                     <Tooltip.Trigger>

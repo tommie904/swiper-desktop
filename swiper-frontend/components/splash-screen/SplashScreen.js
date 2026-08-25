@@ -7,11 +7,13 @@ import { getSettingsValue } from "../../utils/options-handler";
 const SPLASH_SESSION_KEY = "swiper-splash-shown";
 
 const SplashScreen = () => {
-    const [isVisible, setIsVisible] = useState(() => {
-        if (typeof window === "undefined") return false;
-        if (getSettingsValue('skipSplashScreen')) return false;
-        return sessionStorage.getItem(SPLASH_SESSION_KEY) !== "1";
-    });
+    const [isVisible, setIsVisible] = useState(false);
+
+    useEffect(() => {
+        if (getSettingsValue('skipSplashScreen')) return;
+        if (sessionStorage.getItem(SPLASH_SESSION_KEY) === "1") return;
+        setIsVisible(true);
+    }, []);
 
     // easing
     const easeInOutExpo = [0.45, 0, 0.55, 1];
@@ -21,12 +23,12 @@ const SplashScreen = () => {
     if (!isVisible) return;
 
     const bodyTween = animate(
-        "#swiper-children", 
-        { 
+        "#swiper-children",
+        {
             scale: [0.985, 1],
             opacity: [0, 1],
-            filter: ['grayscale(100%)', 'grayscale(0%)'], 
-        }, 
+            filter: ['grayscale(100%)', 'grayscale(0%)'],
+        },
         {
             duration: 1.2,
             ease: easeInOutExpo,
@@ -37,7 +39,7 @@ const SplashScreen = () => {
     );
 
     return () => bodyTween.stop();
-}, []);
+}, [isVisible]);
 
     if (!isVisible) return null;
 

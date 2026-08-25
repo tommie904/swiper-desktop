@@ -1,6 +1,6 @@
 {
   "name": "swiper-backend",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Swiper",
   "author": "uzo",
   "license": "GPL-3.0-or-later",
@@ -26,7 +26,7 @@
   },
   "dependencies": {
     "adm-zip": "^0.6.0",
-    "better-sqlite3": "^11.10.0",
+    "better-sqlite3": "^13.0.3",
     "body-parser": "^1.20.2",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
@@ -40,9 +40,9 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@electron/rebuild": "^3.7.1",
-    "electron": "^33.2.1",
-    "electron-builder": "^25.1.8"
+    "@electron/rebuild": "^4.2.0",
+    "electron": "^44.0.0",
+    "electron-builder": "^26.15.3"
   },
   "build": {
     "appId": "com.uzo.swiper",

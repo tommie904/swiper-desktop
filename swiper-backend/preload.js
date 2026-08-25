@@ -4,4 +4,5 @@ const { contextBridge, ipcRenderer } = require('electron')
 contextBridge.exposeInMainWorld('electronAPI', {
     selectDownloadDirectory: () => ipcRenderer.invoke('select-download-directory'),
     revealFile: (filePath) => ipcRenderer.send('reveal-file', filePath),
+    platform: process.platform,
 })
