@@ -24,8 +24,8 @@ async function createWindow() {
     await startServer(config.PORT)
 
     mainWindow = new BrowserWindow({
-        width: 1280,
-        height: 800,
+        width: 1200,
+        height: 900,
         title: 'Swiper',
         backgroundColor: '#000000',
         ...(process.platform !== 'darwin' && {

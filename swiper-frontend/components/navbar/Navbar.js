@@ -1,8 +1,7 @@
 'use client'
 
-import { Tabs, TabList, Tab, Link, Button, Tooltip } from "@heroui/react";
+import { Tabs, TabList, Tab, Link, Tooltip } from "@heroui/react";
 import './Navbar.css'
-import '../../src/app/globals.css'
 import SwiperData from '../../src/app/programdata.json'
 import { useState } from "react";
 import { usePathname } from 'next/navigation'

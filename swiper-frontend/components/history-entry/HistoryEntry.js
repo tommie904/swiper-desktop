@@ -3,47 +3,27 @@
 import { FETCHER, resolveProcessStatusRequest } from "../../src/app/api-endpoints"
 import { Accordion, IconChevronDown, Link, Spinner, toast } from "@heroui/react"
 import { QueueListIcon } from "@heroicons/react/24/solid"
-import { useEffect, useState } from "react"
 import useSWR from "swr"
 import { useTranslations } from "next-intl"
 import { confirmDialog } from "../confirm-dialog/ConfirmDialog"
+
+const POLL_INTERVAL_MS = 5000
+const POLL_DEDUPE_MS = 4500
 
 const HistoryEntry = ({ tokenId, jobId, batchId, color, batchName, onDelete, onDeleteWithFile, onShowDetails }) => {
     const t = useTranslations('History')
     const tCommon = useTranslations('Common')
 
-    // States
-    const [sessionId, setSessionid] = useState(null)
-    const [filename, setFilename] = useState(null)
-    const [filePath, setFilePath] = useState(null)
-    const [status, setStatus] = useState(null)
-    const [statusCode, setStatusCode] = useState(null)
-    const [expired, setExpired] = useState(false)
-    const [originalURL, setOriginalURL] = useState(null)
-    const [fallback, setFallback] = useState(false)
-
-    // Polling
-    const { data, error, isLoading } = useSWR(resolveProcessStatusRequest(tokenId), FETCHER, { refreshInterval: 5000, dedupingInterval: 4500, refreshWhenHidden: true, })
-
-    // Fetch
-    useEffect(()=> {
-        if (!tokenId) return
-        async function run() {
-            try {
-                const entry = data?.message
-                setSessionid(tokenId)
-                setFilename(entry?.fileName ?? tokenId)
-                setFilePath(entry?.localFilePath ?? null)
-                setStatus(entry?.status ?? null)
-                setStatusCode(entry?.statusCode ?? null)
-                setExpired(entry?.expired ?? false)
-                setOriginalURL(entry?.originalURL ?? null)
-                setFallback(entry?.fallback ?? false)
-            }catch(ex){
-            }
-        }
-        run()
-    }, [data])
+    // poll the status endpoint for this download; everything below is derived from the payload
+    const { data } = useSWR(resolveProcessStatusRequest(tokenId), FETCHER, { refreshInterval: POLL_INTERVAL_MS, dedupingInterval: POLL_DEDUPE_MS, refreshWhenHidden: true })
+    const entry = data?.message
+    const filename = entry?.fileName ?? tokenId
+    const filePath = entry?.localFilePath ?? null
+    const status = entry?.status ?? null
+    const statusCode = entry?.statusCode ?? null
+    const expired = entry?.expired ?? false
+    const originalURL = entry?.originalURL ?? null
+    const fallback = entry?.fallback ?? false
 
     // same coloring as the fetching modal, now covers fallback too
     const statusClass = expired ? 'text-yellow-700'
@@ -59,7 +39,7 @@ const HistoryEntry = ({ tokenId, jobId, batchId, color, batchName, onDelete, onD
                     <div className='flex flex-col gap-1'>
                         <p className='font-bold flex flex-row items-center gap-2' style={batchId ? { color } : undefined}>
                             {batchId && <QueueListIcon className='w-4 h-4 shrink-0' />}
-                            {[filename, sessionId, batchId ? batchName : null].filter(Boolean).join(' • ')}
+                            {[filename, tokenId, batchId ? batchName : null].filter(Boolean).join(' • ')}
                         </p>
                         <p className={`${statusClass} line-clamp-3`}>{status ?? <Spinner width={18} height={18}/>}</p>
                     </div>

@@ -1,4 +1,4 @@
-import { STATIC_SWIPER_ENDLPOINTS, deleteRemoteFile } from "../src/app/api-endpoints";
+import { deleteRemoteFile } from "../src/app/api-endpoints";
 
 const settingsName = 'swiper-user-settings'
 
@@ -35,47 +35,41 @@ const defaultSettings = {
     batchNames: {}, // batchId -> generated name, shown in the batch filter list
 }
 
-// Older history entries are bare tokenId strings, or {tokenId, batchId} without a jobId/url yet
+// older history entries are bare tokenId strings, or {tokenId, batchId} without a jobId/url yet
 export function normalizeHistoryEntry(entry) {
     if (typeof entry === 'string') return { tokenId: entry, batchId: null, jobId: entry, url: null }
     return { jobId: entry.tokenId, url: null, ...entry }
 }
 
-export async function verifyExistance() {
+// parse stored settings, falling back to a fresh copy of defaults if the blob is missing or corrupt
+function readSettings() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(settingsName))
+        if (parsed && typeof parsed === 'object') return parsed
+    } catch {}
+    return { ...defaultSettings }
+}
+
+// make sure the stored blob exists and has every default key merged in
+export async function verifyExistence() {
     if (typeof window === 'undefined') return;
-    const existing = localStorage.getItem(settingsName)
-    if (!existing) {
-        localStorage.setItem(settingsName, JSON.stringify(defaultSettings))
-    } else {
-        // Merge any missing keys from defaults into existing settings
-        const parsed = JSON.parse(existing)
-        let updated = false
-        for (const key in defaultSettings) {
-            if (!(key in parsed)) {
-                parsed[key] = defaultSettings[key]
-                updated = true
-            }
-        }
-        if (updated) {
-            localStorage.setItem(settingsName, JSON.stringify(parsed))
+    const stored = localStorage.getItem(settingsName)
+    const parsed = stored ? readSettings() : { ...defaultSettings }
+    let updated = !stored
+    for (const key in defaultSettings) {
+        if (!(key in parsed)) {
+            parsed[key] = defaultSettings[key]
+            updated = true
         }
     }
+    if (updated) localStorage.setItem(settingsName, JSON.stringify(parsed))
 }
 
 export async function modifySettings(key, value) {
-    // Verify 
-    await verifyExistance()
-
-    // Modify
-    var settingsObject = localStorage.getItem(settingsName)
-    if (settingsObject) {
-        var settings = JSON.parse(settingsObject)
-        var clone = settings
-        clone[key] = value
-        localStorage.setItem(settingsName,
-            JSON.stringify(clone)
-        )
-    }
+    await verifyExistence()
+    const settings = readSettings()
+    settings[key] = value
+    localStorage.setItem(settingsName, JSON.stringify(settings))
 }
 
 // Wrapper for adding to the history
@@ -94,8 +88,8 @@ export async function appendManyToHistory(entries) {
             modified = modified.slice(0, maxHistoryLength)
 
         await modifySettings('downloadHistory', modified)
-    } catch (ex) {
-        //console.error(ex)
+    } catch {
+        // best effort, a failed history write shouldn't block the download
     }
 }
 
@@ -134,27 +128,12 @@ export async function setBatchName(batchId, name) {
 
 export function getSettingsValue(key) {
     if (typeof window === 'undefined') return defaultSettings[key];
-    // Verify 
-    verifyExistance()
-
-    // Modify
-    var settingsObject = localStorage.getItem(settingsName)
-    settingsObject = JSON.parse(settingsObject)
-    //console.log(settingsObject)
-    if (settingsObject) {
-        return settingsObject[key]
-    }
-    return defaultSettings[key];
+    verifyExistence()
+    const settings = readSettings()
+    return key in settings ? settings[key] : defaultSettings[key]
 }
 
 export async function getSettingsObject() {
-    // Verify 
-    await verifyExistance()
-
-    // Modify
-    var settingsObject = localStorage.getItem(settingsName)
-    if (settingsObject) {
-        //alert(JSON.stringify(settingsObject))
-        return JSON.parse(settingsObject)
-    }
+    await verifyExistence()
+    return readSettings()
 }

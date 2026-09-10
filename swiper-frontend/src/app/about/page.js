@@ -1,8 +1,6 @@
 'use client'
 
-import { Button, ButtonGroup, Label, Link, Separator } from "@heroui/react";
-import './about.css'
-import '../globals.css'
+import { Label, Link, Separator } from "@heroui/react";
 import SwiperCard from "../../../components/swiper-card/SwiperCard";
 import SwiperData from "../programdata.json"
 import { useTranslations } from 'next-intl';
@@ -24,8 +22,7 @@ const AboutPage = () => {
                     <Separator></Separator>
                     <div className="flex flex-col gap-1">
                         <Label>{tCommon('madeBy')}</Label>
-                        <Label isDisabled>{t('serverVersion', { version: SwiperData.backendVersion })}</Label>
-                        <Label isDisabled>{t('uiVersion', { version: SwiperData.frontendVersion })}</Label>
+                        <Label isDisabled>{t('version', { version: process.env.NEXT_PUBLIC_APP_VERSION })}</Label>
                     </div>
                 </div>
             </SwiperCard>

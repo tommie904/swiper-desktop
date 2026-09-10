@@ -36,16 +36,15 @@ function createApp() {
     app.use('/api/v1', require('./api/v1/processing/get-file'));
     app.use('/api/v1', require('./api/v1/processing/post-processing-request'));
 
-    // Serve the built frontend from here too so electron just loads one url.
-    // Next also makes a folder with the same name as each page, so we have
-    // to check for the .html file first or express tries to serve the folder
+    // serve the built frontend so electron loads one url. static assets first, then an
+    // .html fallback per route (next emits a dir per page, so the file has to win)
+    app.use(express.static(FRONTEND_DIR))
     app.get('*', (req, res, next) => {
         const routePath = req.path === '/' ? 'index' : req.path.replace(/^\/|\/$/g, '')
         res.sendFile(path.join(FRONTEND_DIR, `${routePath}.html`), (err) => {
             if (err) next()
         })
     })
-    app.use(express.static(FRONTEND_DIR))
 
     return app;
 }
@@ -94,7 +93,7 @@ module.exports = { createApp, startServer, stopServer }
 
 // Lets this run with plain "node app.js" too, without electron
 if (require.main === module) {
-    startServer(process.env.PORT || 2900)
+    startServer(config.PORT)
 
     process.on('SIGINT', async () => {
         logger.info('closing server')

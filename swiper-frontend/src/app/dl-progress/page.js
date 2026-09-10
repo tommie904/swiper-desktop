@@ -1,43 +1,38 @@
 'use client'
 
-import './dl-progress.css'
-import '../globals.css'
-import { Button, Tooltip, Accordion, AccordionItem, Spinner, Input, Link, Separator, ProgressBar, Dropdown, Label, Kbd, IconChevronDown } from '@heroui/react';
-import SwiperCard from '../../../components/swiper-card/SwiperCard';
+import { Spinner, Link, ProgressBar } from '@heroui/react';
 import useSWR from 'swr'
 import { FETCHER, resolveProcessStatusRequest } from '../api-endpoints';
 import { getSettingsValue } from '../../../utils/options-handler';
-import { filesize } from "filesize";
-import humanizeDuration from 'humanize-duration';
-import { useRef } from 'react';
-import { useEffect, useState } from 'react';
+import { notify } from '../../../services/notifications';
+import { useRef, useEffect, useState, useCallback } from 'react';
 import { MeshGradient } from '@mesh-gradient/react'
 import Image from 'next/image';
 import CliEntry from '../../../components/cli-entry/CliEntry';
 import { CliPrefixes, getDomainInformation } from '../../../utils/swiper-utils';
-import { ReasonPhrases, StatusCodes } from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import * as changeCase from "change-case";
 import dayjs from 'dayjs';
 import { useTranslations } from 'next-intl';
+
+const MESH_TRANSITION_MS = 800
+const MESH_ANIMATION_SPEED = "1.5" // the lib wants this as a string
 
 const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
     const t = useTranslations('DLProgress')
     const tCommon = useTranslations('Common')
     const isDone = (d) => d?.message?.statusCode === 'COMPLETED' || d?.message?.expired
-    const { data, error, isLoading } = useSWR(
+    const { data, isLoading } = useSWR(
         resolveProcessStatusRequest(tokenId),
         FETCHER,
         { refreshInterval: (d) => isDone(d) ? 0 : 1000, refreshWhenHidden: false }
     )
 
-    // States
     const [domainInfo, setDomainInfo] = useState()
     const [isValidUrl, setIsValidUrl] = useState(false)
     const [cliLogs, setCliLogs] = useState([])
     const [autoDownload] = useState(getSettingsValue('autoDownload'));
-    const [showNotifications] = useState(getSettingsValue('showNotifications'));
 
-    // Flags
     const hasSentFinalLogs = useRef(false)
     const hasAutoRevealed = useRef(false)
     const hasSeenIncomplete = useRef(false)
@@ -49,45 +44,36 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
         }
     }, [data])
 
-    // Add to the cli window
-    const appendToCli = ({ prefix, className, content }) => {
-        let arr = cliLogs
-        let cliData = { prefix: prefix, className: className, content: content }
-        arr.push(cliData)
-        //setCliLogs([...cliData])
-        setCliLogs([...arr])
-    }
+    // append a line to the cli window
+    const appendToCli = useCallback(({ prefix, className, content }) => {
+        setCliLogs((prev) => [...prev, { prefix, className, content }])
+    }, [])
 
-    // Opens the file's folder in the OS file explorer, the file's already saved by the time we're here
+    // opens the file's folder in the OS file explorer
     const revealInFolder = (filePath) => {
         window.electronAPI?.revealFile?.(filePath)
     }
 
-    // Pops a native OS notification when a download finishes, clicking it reveals the file
-    const notifyDone = (title, filePath) => {
-        if (!showNotifications || typeof Notification === 'undefined') return
-        const notification = new Notification(title || t('downloadComplete'), { body: t('clickToShowInFolder') })
-        notification.onclick = () => revealInFolder(filePath)
-    }
-
-    // Expired download message
-    const getExpiredMessage = () => {
+    // message shown once a finished download has been cleaned up
+    const getExpiredMessage = useCallback(() => {
         return data?.message?.expirationDate ?
             t('deletedWithDate', { date: dayjs(data?.message?.expirationDate).format('MMMM D, YYYY') })
             :
             t('deletedNoDate')
-    }
+    }, [data?.message?.expirationDate, t])
 
-    // Automatic downloading feature
+    // once the download url is live: validate it, dump the summary to the cli log, and notify
     useEffect(() => {
         const run = async () => {
-            if (!data?.message?.downloadURL) return // make sure the download url exists
+            if (!data?.message?.downloadURL) return
 
-            // set domain info
             setDomainInfo(getDomainInformation(data?.message?.originalURL))
 
-            // check if the download url is valid
-            const dlRequest = await fetch(data?.message?.downloadURL)
+            // a network error here is treated the same as a non-ok response
+            let dlRequest = null
+            try {
+                dlRequest = await fetch(data?.message?.downloadURL)
+            } catch {}
             if (!dlRequest?.ok || hasSentFinalLogs.current == true) {
                 if (data?.message?.downloadURL) {
                     appendToCli({ // notify that the url has expired
@@ -105,7 +91,11 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
                     revealInFolder(data?.message?.localFilePath)
                     hasAutoRevealed.current = true
                 }
-                notifyDone(data?.message?.mediaTitle, data?.message?.localFilePath)
+                notify.event({
+                    title: data?.message?.mediaTitle || t('downloadComplete'),
+                    body: t('clickToShowInFolder'),
+                    onClick: () => revealInFolder(data?.message?.localFilePath),
+                })
             }
 
             // Create logs for all key value pairs in the response
@@ -130,20 +120,12 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
             setIsValidUrl(true)
         }
 
-        // run
         run()
+        // intentionally keyed only on downloadURL: this should fire once, when the url first appears
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [data?.message?.downloadURL])
 
-    useEffect(()=>{
-        //alert(JSON.stringify(data))
-        const run = async () => {
-            //const dlRequest = await fetch(data?.message?.downloadURL)
-            //setIsValidUrl(dlRequest?.ok)
-        }
-        run()
-    }, [data])
-
-    // Turn the backend statusCode into something short to show next to the spinner
+    // turn the backend statusCode into something short to show next to the spinner
     const getStatusLabel = () => {
         if (data?.message?.downloadURL) return t('statusFetchedMedia')
         switch (data?.message?.statusCode) {
@@ -169,16 +151,15 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
         <div className=' bg-black flex flex-col gap-4 pb-6 px-6 min-h-full'>
             <MeshGradient options={{
                 appearance: "smooth",
-                animationSpeed: "1.5",
-                transitionDuration: 800,
+                animationSpeed: MESH_ANIMATION_SPEED,
+                transitionDuration: MESH_TRANSITION_MS,
                 transition: true,
                 colors: meshColors,
             }} className='transition-all z-0 absolute w-full h-full opacity-70 blur-md scale-125'></MeshGradient>
 
-            {/* image bg */}
-            <img className='transition-all flex justify-center items-center absolute w-full h-full object-cover bg-cover scale-125 rounded-full blur-3xl opacity-1'
-                src={domainInfo?.favicon}
-                alt={t('faviconAlt')} />
+            {/* decorative blurred favicon behind the content */}
+            <div className='transition-all absolute w-full h-full bg-cover bg-center scale-125 rounded-full blur-3xl opacity-1'
+                style={{ backgroundImage: domainInfo?.favicon ? `url(${domainInfo.favicon})` : undefined }} />
 
             <div className='z-10 flex flex-row gap-4 justify-center items-center w-full h-18'>
                 {domainInfo?.favicon?.length > 0 &&

@@ -6,9 +6,8 @@ const fs_nopromises = require('node:fs');
 const fs = require('node:fs').promises;
 var ffmpeg = require('fluent-ffmpeg');
 const AdmZip = require('adm-zip');
+const logger = require('pino')();
 
-// Environment variables
-require('dotenv').config()
 const { getYtDlpBinary, getFfmpegBinaries } = require('./utils');
 const { ProcessingPhrases, ProcessingCodes } = require('../objects/status_definitions');
 const config = require('../config');
@@ -22,13 +21,13 @@ const BIN_LOCATION = config.isPackaged
     ? path.join(config.getUserDataDir(), 'scratch')
     : path.join(__dirname, "../.bin")
 
-// Zips/extraResources copies don't reliably preserve the unix executable bit, especially when built on Windows, so re-assert it ourselves
+// zip/copy steps can drop the unix exec bit, so set it again
 function ensureExecutable(filePath) {
     if (process.platform === 'win32' || !filePath || !fs_nopromises.existsSync(filePath)) return
     try {
         fs_nopromises.chmodSync(filePath, 0o755)
     } catch (ex) {
-        console.error(`Failed to chmod ${filePath}:`, ex)
+        logger.error(`Failed to chmod ${filePath}: ${ex}`)
     }
 }
 
@@ -88,6 +87,15 @@ function splitShellArgs(str) {
     return matches.map((s) => s.replace(/^["']|["']$/g, ''))
 }
 
+// yt-dlp flags that run commands, read config, or redirect output. blocked in extraArgs (the API schema blocks them too)
+const DENIED_YTDLP_FLAGS = new Set([
+    '--exec', '--exec-before-download', '--postprocessor-args', '--ppa',
+    '--paths', '-P', '--load-info-json', '--load-info', '--config-location',
+    '--config-locations', '--batch-file', '-a', '--cookies', '--cookies-from-browser',
+    '--no-ignore-config',
+])
+const isDeniedFlag = (token) => DENIED_YTDLP_FLAGS.has(token.split('=')[0])
+
 // Extra yt-dlp flags from settings, all off by default. Add more as another if line
 function buildExtraFlags(options) {
     const flags = []
@@ -95,11 +103,11 @@ function buildExtraFlags(options) {
     if (options.embedChapters) flags.push('--embed-chapters')
     if (options.sponsorblockRemove) flags.push('--sponsorblock-remove', 'sponsor')
     if (options.rateLimit) flags.push('--limit-rate', options.rateLimit)
-    if (options.extraArgs) flags.push(...splitShellArgs(options.extraArgs)) // raw passthrough for anything not covered above
+    if (options.extraArgs) flags.push(...splitShellArgs(options.extraArgs).filter((t) => !isDeniedFlag(t)))
     return flags
 }
 
-// Zips up a whole folder, used for playlists since we're not re-encoding every item
+// zip a whole folder. playlists ship as a zip instead of re-encoding every item
 function zipDirectory(sourceDir, outPath) {
     const zip = new AdmZip()
     zip.addLocalFolder(sourceDir)
@@ -108,8 +116,7 @@ function zipDirectory(sourceDir, outPath) {
 
 const DOWNLOAD_FAILED_REASON = "The source couldn't be downloaded — it may be unavailable, private, or blocked."
 
-// Thrown once the job's abort signal fires, kept apart from real failures so a cancelled
-// job doesn't get reported as one the source refused
+// thrown when the abort signal fires, so a cancel isn't logged as a source failure
 class CancelledError extends Error {
     constructor() {
         super('Download was cancelled.')
@@ -119,7 +126,7 @@ class CancelledError extends Error {
 
 const isCancellation = (ex, signal) => ex?.name === 'CancelledError' || ex?.name === 'AbortError' || ex?.code === 'ABORT_ERR' || !!signal?.aborted
 
-// Wipes whatever a job left in the scratch folder, both the per-token dir and the playlist zip
+// remove what a job left in scratch: the per-token dir and the playlist zip
 async function cleanupScratch(tokenId) {
     if (!tokenId) return
     await fs.rm(path.join(BIN_LOCATION, tokenId), { recursive: true, force: true }).catch(() => {})
@@ -130,11 +137,11 @@ async function cleanupScratch(tokenId) {
 async function executeYTDLP(args, signal) {
     try {
         const { stdout, stderr } = await execFileAwait(YTDLP_LOCATION, args, { maxBuffer: 1024 * 1024 * 20, signal })
-        if (stdout) console.log(`stdout: ${stdout}`)
-        if (stderr) console.log(`stderr: ${stderr}`)
+        if (stdout) logger.debug(`yt-dlp stdout: ${stdout}`)
+        if (stderr) logger.debug(`yt-dlp stderr: ${stderr}`)
     } catch (ex) {
         if (isCancellation(ex, signal)) throw new CancelledError()
-        console.error(ex)
+        logger.error(ex)
         const detail = ex.stderr?.trim() || ex.message
         throw new Error(detail ? `${DOWNLOAD_FAILED_REASON} (${detail})` : DOWNLOAD_FAILED_REASON)
     }
@@ -165,8 +172,7 @@ function resolveAutoOptions(options, probe) {
     return resolved
 }
 
-// True once yt-dlp's raw output already matches what was requested, so ffmpeg has nothing to do.
-// Expects options already run through resolveAutoOptions — no 'auto' left in them.
+// true when yt-dlp's output already matches the request so ffmpeg can skip. options must be run through resolveAutoOptions first
 function needsProcessing(options, probe) {
     if (options.creatorMode) return true // always wants specific crf/preset args, not a plain pass-through
 
@@ -186,30 +192,19 @@ function needsProcessing(options, probe) {
     return false
 }
 
-// onUpdate is optional, lets the caller (the queue job) push live status/progress into the db as processing proceeds
-// signal is optional too, aborting it kills yt-dlp/ffmpeg and clears out the partial download
-const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080, preferredCodec: 'libx264', audioCodec: 'opus', videoUnmuted: true, embedMetadata: true, titleFormat: 'normal', videoExtension: 'mp4', audioExtension: 'mp3', audioOnly: false, disablePostProcessing: false }*/, onUpdate = () => {}, signal = null) => {
+// onUpdate(patch) pushes live status/progress to the db. signal (optional) aborts yt-dlp/ffmpeg and clears the partial download
+// options: { height, preferredCodec, audioCodec, videoUnmuted, embedMetadata, titleFormat, videoExtension, audioExtension, audioOnly, disablePostProcessing }
+const dlpDownload = async (tokenId, url, outputPath, options, onUpdate = () => {}, signal = null) => {
     const throwIfCancelled = () => {
         if (signal?.aborted) throw new CancelledError()
     }
 
     try {
         throwIfCancelled()
-        // Check if options is avaliable
-        if (!options)
-            return
-
-        // Validate
-        if (!outputPath)
-            // outputPath = 'C:\\Users\\Jay\\source\\repos\\portfolio-projects\\swiper-downloader\\swiper-backend\\.bin'
-            outputPath = BIN_LOCATION
-            console.log("Output path: ", outputPath)
-
-        if (!options.height)
-            options.height = 1080
-
-        if (!tokenId) // tokenId is required
-            return null
+        if (!options) return
+        if (!tokenId) return null
+        if (!outputPath) outputPath = BIN_LOCATION
+        if (!options.height) options.height = 1080
 
         // yt-dlp only fetches and delivers here — no format selectors, ffmpeg owns re-encoding
         var command = []
@@ -242,16 +237,15 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
 
         command.push(...buildExtraFlags(options))
 
-        // Compile command
+        // --ignore-config so a stray user config file can't add flags. no --no-playlist, yt-dlp detects playlists itself
+        command.push('--ignore-config')
         command.push('--ffmpeg-location', FFMPEG_DIR)
         command.push('--ignore-errors')
-        // no --no-playlist here anymore, yt-dlp figures out on its own whether the url is a playlist
-        // %(playlist_index&{} - |)s only renders inside a playlist, so same-titled items stop colliding
-        // and silently overwriting each other, without touching the filename on a normal single download
+        // %(playlist_index&{} - |)s only renders inside a playlist, so same-titled items don't overwrite each other
         const titleTemplate = path.join(output_dir, `%(playlist_index&{} - |)s${options.titleFormat}`).replace(/\\$/g, '')
-        command.push('-o', titleTemplate) // Output formatting
-        command.push(url) // URL input
-        console.log(command) // Debugging (prints the compiled command to the console)
+        command.push('-o', titleTemplate)
+        command.push('--', url) // -- so a url starting with - isn't read as a flag
+        logger.debug({ command }, 'yt-dlp command')
 
         // Let the frontend know we've actually started pulling the file down
         onUpdate({ status: ProcessingPhrases.DOWNLOADING, statusCode: ProcessingCodes.DOWNLOADING })
@@ -282,15 +276,14 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
             downloadResponse.fileInfo.mediaTitle = `Playlist (${files.length} items)`
             downloadResponse.fileInfo.fileSize = zipStats.size
 
-            console.log(downloadResponse)
             return downloadResponse
         }
 
         downloadResponse.localPath = path.join(output_dir, files[0])
         downloadResponse.videoName = files[0]
 
-        // Use FFMPEG to re-encode file (if needed), matching whatever the user picked in settings
-        const process = async () => {
+        // re-encode with ffmpeg if the raw download doesn't already match the requested format
+        const runFfmpeg = async () => {
             // Skip re-encoding entirely, leave the raw yt-dlp output alone
             if (options.disablePostProcessing) return
 
@@ -315,7 +308,7 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
                     var audioCodecName = null
                     await new Promise((res) => {
                         ffmpeg(downloadResponse.localPath).ffprobe(function (err, data) {
-                            if (err) console.log(err)
+                            if (err) logger.debug(err, 'ffprobe (pre-encode)')
                             var vStream = data?.streams?.find(s => s.codec_type === 'video')
                             var aStream = data?.streams?.find(s => s.codec_type === 'audio')
                             if (vStream) {
@@ -336,10 +329,7 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
                     const resolvedOptions = resolveAutoOptions(options, probe)
 
                     // The requested output already matches what yt-dlp delivered — nothing for ffmpeg to do
-                    if (!needsProcessing(resolvedOptions, probe)) {
-                        console.log('Output already matches the request, skipping ffmpeg')
-                        return resolve()
-                    }
+                    if (!needsProcessing(resolvedOptions, probe)) return resolve()
 
                     // Now onto the ffmpeg step, tell the frontend conversion has started
                     onUpdate({ status: ProcessingPhrases.CONVERTING, statusCode: ProcessingCodes.CONVERTING, progress: 0 })
@@ -350,8 +340,6 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
 
                     // yt-dlp always grabs full video+audio regardless of audioOnly, so just trust the setting here
                     if (!resolvedOptions.audioOnly) { // If the user wants a video file back
-                        console.log("TRYING VIDEO")
-
                         // No real video: pair the source's audio with a synthesized black screen instead of failing
                         if (!hasVideoStream) {
                             const fillHeight = Number(resolvedOptions.height) || 720
@@ -393,8 +381,6 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
                             video.size(`?x${Number(resolvedOptions.height)}`) // ?x<height> keeps width proportional, height was in the wrong slot before
                         }
                     } else { // If the user wants an audio file back
-                        console.log("TRYING AUDIO")
-
                         // No real audio anywhere in the source: hand back silence instead of failing
                         if (!hasAudioStream) {
                             video.input('anullsrc=channel_layout=stereo:sample_rate=44100').inputOptions(['-f', 'lavfi'])
@@ -416,7 +402,6 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
                     // FFMPEG events
                     video.on('progress', function (progress) {
                         var percent = Math.max(0, Math.min(100, Math.round(Number(progress.percent) || 0)))
-                        console.log('Processing: ' + percent + '%');
                         onUpdate({ progress: percent })
                     })
 
@@ -453,61 +438,43 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
                             downloadResponse.videoName = newVideoFilename
                         }
 
-                        console.log('Finished processing');
                         resolve()
                     })
 
                     video.on('error', async function (err) {
-                        console.log(err)
+                        logger.error(err, 'ffmpeg convert failed')
                         return failOrFallback(`Converting the file failed${err?.message ? `: ${err.message}` : ''}.`)
                     })
 
                     // Save the video, do this last since the listeners above need to be attached first
                     video.save(temp_ffmpeg_data)
                 } catch (ex) {
-                    console.log(ex)
+                    logger.error(ex, 'ffmpeg convert failed unexpectedly')
                     return failOrFallback(`Converting the file failed unexpectedly${ex?.message ? `: ${ex.message}` : ''}.`)
                 }
             })
         }
 
-        // Execute processing function
-        await process()
+        await runFfmpeg()
 
-        // Populate file info
-        fs_nopromises.stat(downloadResponse.localPath, (error, fileStats) => {
-            downloadResponse.fileInfo.fileSize = fileStats.size;
-        });
-        var format = path.extname(downloadResponse.localPath).replace('.', '')
-        downloadResponse.fileInfo.fileFormat = format
+        // fill in file info from the final file
+        downloadResponse.fileInfo.fileSize = (await fs.stat(downloadResponse.localPath)).size
+        downloadResponse.fileInfo.fileFormat = path.extname(downloadResponse.localPath).replace('.', '')
 
-        // Get updated information of video based on the new path
-        var new_video = ffmpeg(downloadResponse.localPath)
-
-        // FFProbe the file and return key information about the file
+        // probe the final file for codec, length, height
         await new Promise((resolve) => {
-            new_video.ffprobe(function (err, data) {
-                // Verify data exists
-                if (!data) {
-                    console.log(err)
+            ffmpeg(downloadResponse.localPath).ffprobe(function (err, data) {
+                const stream = data?.streams?.[0]
+                if (!stream) {
+                    if (err) logger.debug(err, 'ffprobe (post-encode)')
                     return resolve()
                 }
-
-                // Populate needed data for processing
-                var stream = data.streams[0]
-                var codecType = stream.codec_type
-                var height = stream.height
-
-                // Populate data for the response
-                var codecName = stream.codec_long_name
-                var duration = !isNaN(stream.duration) ?? stream.duration ? stream.tags.DURATION : -1
-                downloadResponse.fileInfo.fileCodec = codecName
-                downloadResponse.fileInfo.mediaLength = duration
-                downloadResponse.fileInfo.fileType = codecType
-                downloadResponse.fileInfo.fileHeight = height
-
+                downloadResponse.fileInfo.fileCodec = stream.codec_long_name
+                downloadResponse.fileInfo.mediaLength = Number(data?.format?.duration) || Number(stream.duration) || 0
+                downloadResponse.fileInfo.fileType = stream.codec_type
+                downloadResponse.fileInfo.fileHeight = stream.height
                 resolve()
-            });
+            })
         })
 
         // Delete the temp file if we made one
@@ -515,12 +482,12 @@ const dlpDownload = async (tokenId, url, outputPath, options /*= { height: 1080,
             await fs.unlink(temp_ffmpeg_data)
         }
 
-        console.log(downloadResponse)
         return downloadResponse;
     } catch (ex) {
-        console.log(ex)
-        return ex;
+        // on failure or cancel, drop the partial download left in scratch
+        await cleanupScratch(tokenId)
+        throw ex;
     }
 }
 
-module.exports = { dlpDownload }
+module.exports = { dlpDownload, splitShellArgs, isDeniedFlag }

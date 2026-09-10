@@ -1,7 +1,5 @@
 'use client'
 
-import './settings.css'
-import '../globals.css'
 import { Tabs, TabList, Tab, TabPanel, Switch, Select, ListBox, ListBoxItem, NumberField, Button, Description, InputGroup } from '@heroui/react';
 import SwiperCard from '../../../components/swiper-card/SwiperCard';
 import { confirmDialog } from '../../../components/confirm-dialog/ConfirmDialog';
@@ -45,8 +43,9 @@ const SettingsPage = () => {
     const [videoExt, setVideoExt] = useState('mp4');
     const [audioExt, setAudioExt] = useState('m4a');
 
-    // Load persisted values from localStorage after hydration
+    // one-time hydration of persisted settings from localStorage after mount
     useEffect(() => {
+        /* eslint-disable react-hooks/set-state-in-effect -- loading client-only persisted state, not derivable during render */
         setUseMetadata(getSettingsValue('embedMetadata'));
         setProcessingDisabled(getSettingsValue('disablePostProcessing'));
         setFallbackOnFailure(getSettingsValue('fallbackOnProcessingFailure'));
@@ -69,6 +68,7 @@ const SettingsPage = () => {
         setSponsorblockRemove(getSettingsValue('sponsorblockRemove'));
         setRateLimit(getSettingsValue('rateLimit'));
         setExtraArgs(getSettingsValue('extraArgs'));
+        /* eslint-enable react-hooks/set-state-in-effect */
     }, []);
 
     // Open the native folder picker and save the pick
@@ -80,8 +80,8 @@ const SettingsPage = () => {
         }
     }
 
-    // Preset data. "auto" keeps yt-dlp's own output for that dimension unless another choice requires ffmpeg.
-    var presets = {
+    // dropdown options. "auto" keeps yt-dlp's own output for that dimension unless another choice needs ffmpeg
+    const presets = {
         resolutions: [
             { title: t('Settings.autoOption'), value: 'auto' },
             { title: '240p', value: 240 },
@@ -93,7 +93,7 @@ const SettingsPage = () => {
             { title: '2160p', value: 2160 },
             { title: '4320p', value: 4320 },
         ],
-        video_codecs: [
+        videoCodecs: [
             { title: t('Settings.autoOption'), value: 'auto' },
             { title: 'H.264', value: 'libx264' },
             { title: 'H.265 / HEVC', value: 'libx265' },
@@ -101,7 +101,7 @@ const SettingsPage = () => {
             { title: 'VP9', value: 'libvpx-vp9' },
             { title: 'AV1', value: 'libaom-av1' },
         ],
-        audio_codecs: [
+        audioCodecs: [
             { title: t('Settings.autoOption'), value: 'auto' },
             { title: 'Opus', value: 'opus' },
             { title: 'FLAC', value: 'flac' },
@@ -111,16 +111,16 @@ const SettingsPage = () => {
             { title: 'ALAC', value: 'alac' },
             { title: 'PCM / WAV', value: 'pcm_s16le' },
         ],
-        title_formats: [
+        titleFormats: [
             { title: t('Settings.titleFormatNormal'), value: 'normal' },
             { title: t('Settings.titleFormatNerdy'), value: 'nerdy' },
             { title: t('Settings.titleFormatPretty'), value: 'pretty' },
             { title: t('Settings.titleFormatShortened'), value: 'shortened' },
         ],
         languages: [
-            { title: t('Settings.languageEnglish'), value: 'en' }, // only the real ones, add more as they ship
+            { title: t('Settings.languageEnglish'), value: 'en' }, // add more as locales ship
         ],
-        video_extensions: [
+        videoExtensions: [
             { title: t('Settings.autoOption'), value: 'auto' },
             { title: 'MP4', value: 'mp4' },
             { title: 'WEBM', value: 'webm' },
@@ -128,7 +128,7 @@ const SettingsPage = () => {
             { title: 'MOV', value: 'mov' },
             { title: 'MPEG', value: 'mpeg' },
         ],
-        audio_extensions: [
+        audioExtensions: [
             { title: t('Settings.autoOption'), value: 'auto' },
             { title: 'MP3', value: 'mp3' },
             { title: 'M4A', value: 'm4a' },
@@ -141,11 +141,11 @@ const SettingsPage = () => {
         ],
     }
 
-    // Filter extensions to what the codec supports — "auto" always stays available regardless
-    const compatibleVideoExts = presets.video_extensions.filter(
+    // filter extensions to what the codec supports. "auto" always stays available
+    const compatibleVideoExts = presets.videoExtensions.filter(
         (ext) => ext.value === 'auto' || getCompatibleVideoExtensions(videoCodec).includes(ext.value)
     )
-    const compatibleAudioExts = presets.audio_extensions.filter(
+    const compatibleAudioExts = presets.audioExtensions.filter(
         (ext) => ext.value === 'auto' || getCompatibleAudioExtensions(audioCodec).includes(ext.value)
     )
 
@@ -217,7 +217,7 @@ const SettingsPage = () => {
                                             <Select.Indicator />
                                         </Select.Trigger>
                                         <Select.Popover >
-                                            <ListBox items={presets.title_formats}>
+                                            <ListBox items={presets.titleFormats}>
                                                 {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
                                             </ListBox>
                                         </Select.Popover>
@@ -367,7 +367,7 @@ const SettingsPage = () => {
                                         <Select.Indicator />
                                     </Select.Trigger>
                                     <Select.Popover>
-                                        <ListBox items={presets.video_codecs}>
+                                        <ListBox items={presets.videoCodecs}>
                                             {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
                                         </ListBox>
                                     </Select.Popover>
@@ -409,7 +409,7 @@ const SettingsPage = () => {
                                         <Select.Indicator />
                                     </Select.Trigger>
                                     <Select.Popover>
-                                        <ListBox items={presets.audio_codecs}>
+                                        <ListBox items={presets.audioCodecs}>
                                             {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
                                         </ListBox>
                                     </Select.Popover>

@@ -1,12 +1,11 @@
 'use client'
 
-import './globals.css'
-import { Modal, ModalBackdrop, ModalBody, ModalContainer, ModalDialog, Button, Separator, InputGroup, Radio, RadioGroup, Accordion, IconChevronDown, Link, Description, ScrollShadow, Tooltip, Switch, toast, Popover, ListBox, ListBoxItem } from '@heroui/react';
+import { Modal, Button, Separator, InputGroup, Radio, RadioGroup, Accordion, Description, ScrollShadow, Tooltip, Switch, Popover, ListBox, ListBoxItem } from '@heroui/react';
 import { EllipsisVerticalIcon } from '@heroicons/react/24/solid';
 import SwiperCard from '../../components/swiper-card/SwiperCard';
 import { useState, useEffect, Suspense } from 'react';
 import Image from 'next/image';
-import { STATIC_SWIPER_ENDLPOINTS, deleteRemoteFile } from './api-endpoints';
+import { STATIC_SWIPER_ENDPOINTS, deleteRemoteFile } from './api-endpoints';
 import DLProgressPage from './dl-progress/page';
 import { appendManyToHistory, getSettingsObject, getSettingsValue, modifySettings, removeFromHistory, normalizeHistoryEntry, setBatchColor, setBatchName } from '../../utils/options-handler';
 import SwiperData from './programdata.json'
@@ -14,18 +13,16 @@ import { useQueryState } from 'nuqs'
 import { getDomainInformation, randomBatchColor, generateJobId, generateBatchName, normalizeUrlForCompare } from '../../utils/swiper-utils';
 import HistoryEntry from '../../components/history-entry/HistoryEntry.js';
 import { confirmDialog } from '../../components/confirm-dialog/ConfirmDialog';
+import { notify } from '../../services/notifications';
 import { useTranslations } from 'next-intl';
 
 const DownloaderPageContent = () => {
     const t = useTranslations('Downloader');
     const tCommon = useTranslations('Common');
     const tNav = useTranslations('Navbar');
-    // States
-    const [inputURL, setInputURL] = useState('https://youtube.com/') // default 
-    const [isProcessingDisabled, setProcessingDisabled] = useState(getSettingsValue('disablePostProcessing'));
-    const [faviconURL, setFaviconURL] = useState('')
-    const [hostname, setHostname] = useState('')
-    const [receipt, setReceipt] = useState('')
+    // inputURL starts empty and gets hydrated from the saved setting on mount
+    const [inputURL, setInputURL] = useState('')
+    const [isProcessingDisabled] = useState(getSettingsValue('disablePostProcessing'));
     const [downloadHistory, setDownloadHistory] = useState([])
     const [expandedHistoryKeys, setExpandedHistoryKeys] = useState(new Set())
     const [privateMode, setPrivateMode] = useState(false)
@@ -53,8 +50,14 @@ const DownloaderPageContent = () => {
     // grows the box vertically the moment a newline exists, even before a second real URL is typed
     const hasMultipleLines = inputURL.includes('\n')
 
-    // Restore saved input URL and download history from localStorage after hydration
+    // favicon + hostname are derived straight from the typed url (duckduckgo icon service), no state needed
+    const domainInfo = !isBatch ? getDomainInformation(inputURL) : null
+    const faviconURL = domainInfo?.favicon ?? ''
+    const hostname = domainInfo?.hostname ?? ''
+
+    // one-time hydration of persisted state from localStorage after mount
     useEffect(() => {
+        /* eslint-disable react-hooks/set-state-in-effect -- loading client-only persisted state, not derivable during render */
         const saved = getSettingsValue('inputUrl')
         if (saved) setInputURL(saved)
         setDownloadHistory((getSettingsValue('downloadHistory') ?? []).map(normalizeHistoryEntry))
@@ -62,27 +65,13 @@ const DownloaderPageContent = () => {
         setBatchNames(getSettingsValue('batchNames') ?? {})
         setPrivateMode(getSettingsValue('privateMode'))
         setHideHistoryPane(getSettingsValue('hideHistoryPane'))
-        setDownloadMode(getSettingsValue('audioOnly') ? 'dl-audio' : 'dl-vid') // restore the video/audio pick like every other setting
+        setDownloadMode(getSettingsValue('audioOnly') ? 'dl-audio' : 'dl-vid')
+        /* eslint-enable react-hooks/set-state-in-effect */
     }, [tokenIdParam])
 
-    // duckduckgo trick for fetching favicons, skipped mid-batch
+    // remember the typed url, unless private mode or mid-batch
     useEffect(() => {
-        if (isBatch) return
-        try {
-            // Prepare URL
-            /*if (inputURL && !/^https?:\/\//i.test(inputURL)) {
-                setInputURL('http://' + inputURL);
-            }*/
-
-            // Fetch favicon and set the state
-            const resolvedDomain = getDomainInformation(inputURL)
-            setFaviconURL(resolvedDomain.favicon)
-            setHostname(resolvedDomain.hostname)
-            // Private mode means don't remember what was typed, not just don't show history
-            if (!privateMode) modifySettings('inputUrl', inputURL)
-        } catch (ex) {
-            setFaviconURL('')
-        }
+        if (!isBatch && !privateMode) modifySettings('inputUrl', inputURL)
     }, [inputURL, isBatch, privateMode]);
 
     const postSingleUrl = async (url) => {
@@ -91,14 +80,22 @@ const DownloaderPageContent = () => {
             downloadOptions: await getSettingsObject(),
         };
 
-        const response = await fetch(STATIC_SWIPER_ENDLPOINTS.processRequest, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(requestBody),
-        })
-        const data = await response.json()
-        setReceipt(data?.message)
-        return data?.message?.tokenId ?? null
+        try {
+            const response = await fetch(STATIC_SWIPER_ENDPOINTS.processRequest, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(requestBody),
+            })
+            const data = await response.json()
+            if (!response.ok) {
+                notify.toast(t('requestFailed'))
+                return null
+            }
+            return data?.message?.tokenId ?? null
+        } catch {
+            notify.toast(t('requestFailed'))
+            return null
+        }
     }
 
     // Fires postSingleUrl once per URL; more than one gets tagged with a shared batchId/color
@@ -113,7 +110,7 @@ const DownloaderPageContent = () => {
                 await appendManyToHistory([{ tokenId: newTokenId, batchId: null, jobId, url }])
                 setDownloadHistory(prev => [{ tokenId: newTokenId, batchId: null, jobId, url }, ...prev])
                 setExpandedHistoryKeys(prev => new Set(prev).add(jobId))
-                toast(t('downloadStarted'))
+                notify.toast(t('downloadStarted'))
             } else {
                 settokenIdParam(newTokenId)
             }
@@ -136,7 +133,7 @@ const DownloaderPageContent = () => {
             const newHistoryEntries = newEntries.map(({ tokenId, url }) => ({ tokenId, batchId, jobId: generateJobId(), url }))
             await appendManyToHistory(newHistoryEntries)
             setDownloadHistory(prev => [...newHistoryEntries, ...prev])
-            toast(t('downloadStartedBatch', { count: newEntries.length }))
+            notify.toast(t('downloadStartedBatch', { count: newEntries.length }))
         } else {
             settokenIdParam(newEntries[0].tokenId)
         }
@@ -273,7 +270,7 @@ const DownloaderPageContent = () => {
 
                 <Tooltip>
                     <Tooltip.Trigger>
-                        <Button variant='outline' id='dl-button' className='mt-6 -mb-4 flex justify-center items-center flex-row-reverse w-full swiper-style bottom-0' onPress={sendRequest}>{t('fetch')}</Button>
+                        <Button variant='outline' className='mt-6 -mb-4 flex justify-center items-center flex-row-reverse w-full swiper-style bottom-0' onPress={sendRequest}>{t('fetch')}</Button>
                     </Tooltip.Trigger>
                     <Tooltip.Content>{t('fetchTooltip')}</Tooltip.Content>
                 </Tooltip>

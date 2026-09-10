@@ -1,13 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import './Titlebar.css'
+import { useHydrated } from '../../utils/use-hydrated'
 
 const Titlebar = ({title = "Swiper"}) => {
-    const [isMac, setIsMac] = useState(false)
-    useEffect(() => {
-        setIsMac(window.electronAPI?.platform === 'darwin')
-    }, [])
+    // mac uses the native title bar, so this custom one is non-mac only
+    const isMac = useHydrated() && window.electronAPI?.platform === 'darwin'
 
     if (isMac) return null
 

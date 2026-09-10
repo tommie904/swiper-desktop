@@ -3,7 +3,6 @@
         "appName": "Swiper",
         "cancel": "Cancel",
         "confirm": "Confirm",
-        "clear": "Clear",
         "reset": "Reset",
         "browse": "Browse…",
         "delete": "Delete",
@@ -14,9 +13,6 @@
         "audio": "Audio"
     },
     "Layout": {
-        "privacy": "Privacy",
-        "privacyTooltip": "Open a window to view privacy terms",
-        "privacyModalBody": "Here's a snippet demo / placeholder for the privacy notes.",
         "visitPortfolio": "Visit my portfolio",
         "version": "Version {version}",
         "changelogTooltip": "See what's new in this version",
@@ -48,9 +44,10 @@
         "audioHelp": "Prefer to fetch in audio format",
         "postProcessingDisabledNotice": "Post-processing is disabled, you can't select the above options until you enable it again.",
         "privateMode": "Private mode",
-        "privateModeHelp": "Don't remember this download: no history entry, no typed-URL memory, no title/source saved locally",
+        "privateModeHelp": "Don't track any download or input history",
         "fetch": "Fetch",
         "fetchTooltip": "Download media from the entered URL",
+        "requestFailed": "Couldn't reach the server, try again",
         "downloadStarted": "Download started",
         "downloadStartedBatch": "Downloading from {count} sources",
         "historyTitle": "Download History",
@@ -126,7 +123,7 @@
         "extraArgs": "Extra yt-dlp arguments",
         "extraArgsAria": "extra yt-dlp arguments",
         "extraArgsPlaceholder": "ex. --write-thumbnail --no-mtime",
-        "extraArgsDescription": "Passed straight through to yt-dlp, for anything not covered above"
+        "extraArgsDescription": "Passed straight through to yt-dlp. Flags that run commands, read config files, or load cookies (--exec, --config-location, --cookies, ...) are rejected."
     },
     "History": {
         "deleteEntryTitle": "Delete this entry?",
@@ -138,28 +135,26 @@
         "folder": "Folder"
     },
     "DLProgress": {
-        "faviconAlt": "favicon background.",
         "fetchingFrom": "Fetching from {hostname}",
         "invalidOrigin": "an invalid origin",
         "downloadComplete": "Download complete",
         "clickToShowInFolder": "Click to show in folder",
-        "deletedWithDate": "This download has deleted on {date}, you need to send a new request.",
-        "deletedNoDate": "This download has been deleted already, you need to send a new request.",
+        "deletedWithDate": "This download was deleted on {date}; you'll need to send a new request.",
+        "deletedNoDate": "This download has already been deleted; you'll need to send a new request.",
         "statusFetchedMedia": "Fetched media",
         "statusDownloadingMedia": "Downloading media",
         "statusConvertingMedia": "Converting media",
         "statusQueued": "Queued",
         "statusFetchingMedia": "Fetching media",
-        "working": "Working...",
+        "working": "Working…",
         "downloadSummaryFor": "Download summary for {title}",
         "errorFetchingMedia": "Error fetching media",
-        "cliLogAria": "cli-entry-log"
+        "cliLogAria": "Command output log"
     },
     "About": {
         "metaDescription": "Learn more about swiper",
         "sourceCode": "Source code (Github)",
-        "serverVersion": "Server version: {version}",
-        "uiVersion": "UI version: {version}"
+        "version": "Version {version}"
     },
     "Stats": {
         "metaDescription": "See how much you've downloaded",
@@ -171,5 +166,17 @@
         "averageSize": "Average size",
         "last7Days": "Last 7 days",
         "downloadsCount": "{count, plural, one {# download} other {# downloads}}"
+    },
+    "FirstRun": {
+        "title": "Set up Swiper",
+        "subtitle": "Swiper needs a few permissions to work well. You can change these later in your system settings.",
+        "allow": "Allow",
+        "granted": "Allowed",
+        "denied": "Denied",
+        "continue": "Continue",
+        "permissions": {
+            "notificationsName": "Notifications",
+            "notificationsDescription": "Let Swiper tell you when a download finishes"
+        }
     }
 }

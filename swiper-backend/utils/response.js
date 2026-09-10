@@ -19,7 +19,6 @@ const formatResponse = (resObject, responseCode=httpStatusCodes.StatusCodes.ACCE
     const response = new ResponseObject(responseCode, message, null, errors)
     try {
         if(resObject) {
-            // resObject.statusMessage = message || ""
             resObject.status(responseCode).json(response);
         }
         else

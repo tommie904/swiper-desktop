@@ -12,14 +12,18 @@ export const generateBatchName = () => generateSlug(3, { format: 'title' })
 // for comparing URLs (duplicate checks), not for display or requests
 export const normalizeUrlForCompare = (url : string) => url.trim().toLowerCase()
 
+// null for empty or unparseable input, so callers can use it directly in render
 export const getDomainInformation = (url : string) => {
     if (!url) return null
-    const url_obj = new URL(url)
-    const resolved_url = `https://icons.duckduckgo.com/ip3/${url_obj.hostname}.ico`
-
+    let hostname: string
+    try {
+        hostname = new URL(url).hostname
+    } catch {
+        return null
+    }
     return {
-        hostname: url_obj.hostname.toString() || 'an unknown origin',
-        favicon: resolved_url,
+        hostname: hostname || 'an unknown origin',
+        favicon: `https://icons.duckduckgo.com/ip3/${hostname}.ico`,
     }
 }
 

@@ -1,10 +1,11 @@
 // Libraries
 const express = require('express');
 const { z } = require('zod');
+const logger = require('pino')();
 
 const { formatResponse } = require('../../../utils/response');
 const { StatusCodes } = require('http-status-codes');
-const { dlpDownload } = require('../../../utils/yt-dlp');
+const { dlpDownload, splitShellArgs, isDeniedFlag } = require('../../../utils/yt-dlp');
 const { ProcessingPhrases, ProcessingCodes } = require('../../../objects/status_definitions');
 const { TitleFormatMapping } = require('../../../objects/dlp_definitions');
 const { insertStatus, updateStatus, recordDownloadStats } = require('../../../db/sqlite');
@@ -14,12 +15,18 @@ const config = require('../../../config');
 
 const mediaProcessingQueue = createQueue()
 
+// these come from settings and are often empty. empty is fine, a set value has to match
+const blankOr = (re, message) => z.string().refine((s) => s === '' || re.test(s), { message })
+
+// reject extraArgs containing a denied yt-dlp flag (same list yt-dlp.js enforces)
+const safeExtraArgs = (str) => splitShellArgs(str).every((t) => !isDeniedFlag(t))
+
 // Zod schema for request body
 const processSchema = z.object({
     inputURL: z.string().url().refine(u => /^https?:\/\//i.test(u), { message: 'Only http/https URLs are allowed' }),
     downloadOptions: z.object({
         // 'auto' means "whatever yt-dlp already delivered", skipping ffmpeg for that dimension
-        height: z.union([z.literal('auto'), z.number().int().positive()]).optional(),
+        height: z.union([z.literal('auto'), z.number().int().positive().max(4320)]).optional(),
         preferredCodec: z.enum(['auto', 'libx264', 'libx265', 'libvpx', 'libvpx-vp9', 'libaom-av1']).optional(),
         videoExtension: z.enum(['auto', 'mp4', 'webm', 'mkv', 'mov', 'mpeg']).optional(),
         audioCodec: z.enum(['auto', 'opus', 'flac', 'aac', 'vorbis', 'mp3', 'alac', 'pcm_s16le']).optional(),
@@ -34,11 +41,11 @@ const processSchema = z.object({
         privateMode: z.boolean().optional(),
         downloadDirectory: z.string().optional(),
         downloadSubtitles: z.boolean().optional(),
-        subtitleLanguage: z.string().optional(),
+        subtitleLanguage: blankOr(/^[A-Za-z0-9][A-Za-z0-9.*_-]*(,[A-Za-z0-9][A-Za-z0-9.*_-]*)*$/, 'Invalid subtitle language').optional(),
         embedChapters: z.boolean().optional(),
         sponsorblockRemove: z.boolean().optional(),
-        rateLimit: z.string().optional(),
-        extraArgs: z.string().optional(),
+        rateLimit: blankOr(/^\d+(\.\d+)?[KMG]?$/i, 'Rate limit must look like 2M or 500K').optional(),
+        extraArgs: z.string().refine(safeExtraArgs, 'That argument list contains a flag that isn\'t allowed').optional(),
     }).optional(),
 });
 
@@ -54,12 +61,12 @@ mediaProcessingQueue.process(async (job) => {
 
     updateStatus(tokenId, { status: ProcessingPhrases.PROCESSING, statusCode: ProcessingCodes.PROCESSING })
 
-    // dlpDownload calls this as it moves through downloading/converting so the status page can show real progress
+    // dlpDownload pushes status/progress patches as it runs and throws on failure (see onFailed below)
     const downloadResponse = await dlpDownload(tokenId, inputURL, null, options, (patch) => updateStatus(tokenId, patch))
 
+    // dlpDownload only returns falsy if tokenId/options are missing, which can't happen here. kept as a guard
     if (!downloadResponse?.localPath) {
-        const status = downloadResponse?.message ? `${ProcessingPhrases.FAILED} (${downloadResponse.message})` : ProcessingPhrases.FAILED
-        updateStatus(tokenId, { status, statusCode: ProcessingCodes.FAILED, expired: true, expirationDate: new Date() })
+        updateStatus(tokenId, { status: ProcessingPhrases.FAILED, statusCode: ProcessingCodes.FAILED, expired: true, expirationDate: new Date() })
         return
     }
 
@@ -93,27 +100,21 @@ mediaProcessingQueue.process(async (job) => {
         try {
             recordDownloadStats(downloadResponse?.fileInfo?.fileSize)
         } catch (statsErr) {
-            console.error('Failed to update stats:', statsErr)
+            logger.error(statsErr, 'failed to update stats')
         }
     }
 })
 
 mediaProcessingQueue.onFailed((job, err) => {
-    console.error(`Job for ${job?.data?.tokenId} failed:`, err)
     const { tokenId } = job.data
-    updateStatus(tokenId, { status: ProcessingPhrases.FAILED, statusCode: ProcessingCodes.FAILED, expired: true, expirationDate: new Date() })
+    logger.error(err, `job ${tokenId} failed`)
+    const status = err?.message ? `${ProcessingPhrases.FAILED} (${err.message})` : ProcessingPhrases.FAILED
+    updateStatus(tokenId, { status, statusCode: ProcessingCodes.FAILED, expired: true, expirationDate: new Date() })
 })
 
 // Define express
 const router = express.Router();
 router.post('/processing/process', async (req, res) => {
-    // Begin processing and return a 200 if processing has started
-    // Generate a token ID for later use
-    // Update the SQLite entry as the video is processed, so the status endpoint can fetch from it
-    // After processing is done populate the downloadURL field
-    // Delete all data after a set amount of time (probably like an hour)
-    // Don't delete the SQLite entry though, just mark it as expired
-
     let tokenId = null;
 
     try {
@@ -149,7 +150,7 @@ router.post('/processing/process', async (req, res) => {
 
         formatResponse(res, StatusCodes.OK, { tokenId })
     } catch (ex) {
-        console.error(ex)
+        logger.error(ex, 'could not queue request')
         if (tokenId) {
             updateStatus(tokenId, { status: ProcessingPhrases.FAILED, statusCode: ProcessingCodes.FAILED, expired: true, expirationDate: new Date() })
         }

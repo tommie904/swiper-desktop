@@ -2,7 +2,6 @@
 
 import { Fira_Mono } from "next/font/google";
 import "./globals.css";
-import { Suspense } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import SwiperNavbar from "../../components/navbar/Navbar";
 import Titlebar from "../../components/titlebar/Titlebar";
@@ -36,7 +35,7 @@ export default function RootLayout({ children }) {
 
           <main className="flex flex-col">
             <ClientInit />
-            <Titlebar title={`${SwiperData.programName} ${SwiperData.frontendVersion}`} />
+            <Titlebar title={`${SwiperData.programName} ${process.env.NEXT_PUBLIC_APP_VERSION}`} />
             <SwiperNavbar />
             <div id="swiper-children">
               <NuqsAdapter>{children}</NuqsAdapter>

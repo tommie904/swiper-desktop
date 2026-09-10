@@ -3,11 +3,6 @@ const path = require('node:path');
 const fs = require('node:fs');
 const config = require('../config');
 
-// Is object empty ?
-function isEmpty(obj) {
-    return Object.keys(obj).length === 0;
-}
-
 // Get the correct yt-dlp binary path
 function getYtDlpBinary() {
     // packaged app ships the yt-dlp binaries in a different spot
@@ -27,9 +22,7 @@ function getYtDlpBinary() {
     }
 }
 
-// ffmpeg and ffprobe, co-located so yt-dlp's --ffmpeg-location finds both. Packaged: electron-builder
-// puts them there at build time, a real resourcesPath dir, never inside app.asar. Dev: mirror the two
-// separate node_modules packages into one local scratch dir instead.
+// ffmpeg + ffprobe in one dir so yt-dlp's --ffmpeg-location finds both. packaged: a resourcesPath dir. dev: copy the two node_modules binaries into one local dir
 function getFfmpegBinaries() {
     const binaryName = (name) => platform === 'win32' ? `${name}.exe` : name
 
@@ -49,4 +42,4 @@ function getFfmpegBinaries() {
     return { dir, ffmpeg, ffprobe }
 }
 
-module.exports = { isEmpty, getYtDlpBinary, getFfmpegBinaries }
+module.exports = { getYtDlpBinary, getFfmpegBinaries }
