@@ -12,7 +12,8 @@ function getStorageDir(customDir) {
 async function persistDownload(tokenId, localPath, filename, customDir) {
     const destDir = path.join(getStorageDir(customDir), tokenId)
     await fsp.mkdir(destDir, { recursive: true })
-    const destPath = path.join(destDir, filename)
+    // basename so a title with path separators can't escape destDir
+    const destPath = path.join(destDir, path.basename(filename))
 
     try {
         await fsp.rename(localPath, destPath)

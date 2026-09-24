@@ -50,8 +50,8 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
     }, [])
 
     // opens the file's folder in the OS file explorer
-    const revealInFolder = (filePath) => {
-        window.electronAPI?.revealFile?.(filePath)
+    const revealInFolder = () => {
+        window.electronAPI?.revealFile?.(tokenId)
     }
 
     // message shown once a finished download has been cleaned up
@@ -88,13 +88,13 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
             // File's already saved by now, just reveal it / notify about it (skip on reopen)
             if (hasSeenIncomplete.current) {
                 if (autoDownload && hasAutoRevealed.current == false) {
-                    revealInFolder(data?.message?.localFilePath)
+                    revealInFolder()
                     hasAutoRevealed.current = true
                 }
                 notify.event({
                     title: data?.message?.mediaTitle || t('downloadComplete'),
                     body: t('clickToShowInFolder'),
-                    onClick: () => revealInFolder(data?.message?.localFilePath),
+                    onClick: () => revealInFolder(),
                 })
             }
 
@@ -110,7 +110,7 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
                 prefix: CliPrefixes.success,
                 className: 'mt-4 tracking-widest font-bold text-green-700',
                 content:
-                    <Link className='cursor-pointer' onPress={() => revealInFolder(data?.message?.localFilePath)}>
+                    <Link className='cursor-pointer' onPress={() => revealInFolder()}>
                         {tCommon('showInFolder')}
                     </Link>
 

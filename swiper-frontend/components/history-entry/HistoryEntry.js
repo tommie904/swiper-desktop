@@ -51,7 +51,7 @@ const HistoryEntry = ({ tokenId, jobId, batchId, color, batchName, onDelete, onD
             <Accordion.Panel>
                 <Accordion.Body className='flex flex-row justify-start gap-4'>
                     <Link className='cursor-pointer shrink-0 whitespace-nowrap' onPress={() => onShowDetails?.(tokenId)}>{tCommon('moreInfo')}</Link>
-                    <Link className='cursor-pointer shrink-0 whitespace-nowrap' isDisabled={!filePath} onPress={() => window.electronAPI?.revealFile?.(filePath)}>{t('folder')}</Link>
+                    <Link className='cursor-pointer shrink-0 whitespace-nowrap' isDisabled={!filePath} onPress={() => window.electronAPI?.revealFile?.(tokenId)}>{t('folder')}</Link>
                     <Link className='cursor-pointer shrink-0 whitespace-nowrap' isDisabled={!originalURL} onPress={() => {
                         navigator.clipboard.writeText(originalURL)
                         toast(t('urlCopied'))

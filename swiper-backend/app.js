@@ -14,17 +14,47 @@ const FRONTEND_DIR = config.isPackaged
     ? path.join(process.resourcesPath, 'frontend')
     : path.join(__dirname, '..', 'swiper-frontend', 'out')
 
+// Inline script/style is needed by Next's static export; favicons come from DuckDuckGo
+const CSP = [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://icons.duckduckgo.com",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "media-src 'self' blob:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+].join('; ')
+
+// Only our own window may talk to the API: blocks DNS rebinding and cross-site requests
+function localOnly(req, res, next) {
+    const port = req.socket.localPort
+    const allowedHosts = [`localhost:${port}`, `127.0.0.1:${port}`]
+    if (!allowedHosts.includes(req.headers.host)) return res.status(403).end()
+
+    const origin = req.headers.origin
+    if (origin && !allowedHosts.some((h) => origin === `http://${h}`)) return res.status(403).end()
+
+    next()
+}
+
 // Build the express app (routes + middleware), without starting it
 function createApp() {
     const app = express();
 
-    // Parsing json
-    app.use(bodyParser.json({ type: 'application/json' }))
+    app.use(localOnly)
+    app.use((req, res, next) => {
+        res.setHeader('Content-Security-Policy', CSP)
+        res.setHeader('X-Content-Type-Options', 'nosniff')
+        next()
+    })
 
-    // Parsing urlencoded data
-    app.use(bodyParser.urlencoded({
-        extended: true
-    }));
+    // JSON only; form-encoded bodies would let any website post here as a simple request
+    app.use(bodyParser.json({ type: 'application/json' }))
 
     // Define routes
     app.use('/api/v1', require('./api/v1/processing/get-stats'));

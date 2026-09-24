@@ -1,4 +1,7 @@
 // Libraries
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const express = require('express');
 const { z } = require('zod');
 const logger = require('pino')();
@@ -21,6 +24,17 @@ const blankOr = (re, message) => z.string().refine((s) => s === '' || re.test(s)
 // reject extraArgs containing a denied yt-dlp flag (same list yt-dlp.js enforces)
 const safeExtraArgs = (str) => splitShellArgs(str).every((t) => !isDeniedFlag(t))
 
+// download dir has to be an existing absolute folder, like the settings picker returns
+const isExistingDir = (dir) => {
+    if (dir === '') return true
+    if (!path.isAbsolute(dir) || dir.includes('\0')) return false
+    try {
+        return fs.statSync(dir).isDirectory()
+    } catch {
+        return false
+    }
+}
+
 // Zod schema for request body
 const processSchema = z.object({
     inputURL: z.string().url().refine(u => /^https?:\/\//i.test(u), { message: 'Only http/https URLs are allowed' }),
@@ -39,7 +53,7 @@ const processSchema = z.object({
         fallbackOnProcessingFailure: z.boolean().optional(),
         creatorMode: z.boolean().optional(),
         privateMode: z.boolean().optional(),
-        downloadDirectory: z.string().optional(),
+        downloadDirectory: z.string().refine(isExistingDir, 'Download directory must be an existing folder').optional(),
         downloadSubtitles: z.boolean().optional(),
         subtitleLanguage: blankOr(/^[A-Za-z0-9][A-Za-z0-9.*_-]*(,[A-Za-z0-9][A-Za-z0-9.*_-]*)*$/, 'Invalid subtitle language').optional(),
         embedChapters: z.boolean().optional(),
@@ -48,12 +62,6 @@ const processSchema = z.object({
         extraArgs: z.string().refine(safeExtraArgs, 'That argument list contains a flag that isn\'t allowed').optional(),
     }).optional(),
 });
-
-// Sqids
-const Sqids = require('sqids').default
-const sqids = new Sqids({
-    alphabet: 'FxnXM1kBN6cuhsAvjW3Co7l2RePyY8DwaU04Tzt9fHQrqSVKdpimLGIJOgb5ZE',
-})
 
 // Queue processing
 mediaProcessingQueue.process(async (job) => {
@@ -125,7 +133,8 @@ router.post('/processing/process', async (req, res) => {
 
         const inputURL = parsed.data.inputURL
         const downloadOptions = parsed.data.downloadOptions
-        tokenId = sqids.encode([Date.now(), Math.floor(Math.random() * 1000000)])
+        // unguessable, since the tokenId alone authorizes fetching or deleting the file
+        tokenId = crypto.randomBytes(12).toString('base64url')
 
         const options = {
             height: 1080,
