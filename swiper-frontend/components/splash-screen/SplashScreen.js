@@ -2,45 +2,40 @@ import React, { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import Data from "../../src/app/programdata.json";
 import { animate } from "motion";
+import { getSettingsValue } from "../../utils/options-handler";
+import { useHydrated } from "../../utils/use-hydrated";
 
 const SPLASH_SESSION_KEY = "swiper-splash-shown";
 
-const SplashScreen = () => {
-    const [isVisible, setIsVisible] = useState(() => {
-        if (typeof window === "undefined") return false;
-        return sessionStorage.getItem(SPLASH_SESSION_KEY) !== "1";
-    });
+const easeInOutExpo = [0.45, 0, 0.55, 1];
+const easeOutExpo = [0.16, 1, 0.3, 1];
 
-    // easing
-    const easeInOutExpo = [0.45, 0, 0.55, 1];
-    const easeOutExpo = [0.16, 1, 0.3, 1];
+const SplashScreen = () => {
+    const hydrated = useHydrated();
+    const [dismissed, setDismissed] = useState(false);
+    // show once per session, unless the setting turns it off
+    const isVisible = hydrated && !dismissed
+        && !getSettingsValue('skipSplashScreen')
+        && sessionStorage.getItem(SPLASH_SESSION_KEY) !== "1";
 
     useEffect(() => {
-    if (!isVisible) return;
-
-    const bodyTween = animate(
-        "#swiper-children", 
-        { 
-            scale: [0.985, 1],
-            opacity: [0, 1],
-            filter: ['grayscale(100%)', 'grayscale(0%)'], 
-        }, 
-        {
-            duration: 1.2,
-            ease: easeInOutExpo,
-            //repeat: 1,
-            //repeatType: "reverse",
-            delay: 0.72
-        }
-    );
-
-    return () => bodyTween.stop();
-}, []);
+        if (!isVisible) return;
+        const bodyTween = animate(
+            "#swiper-children",
+            {
+                scale: [0.985, 1],
+                opacity: [0, 1],
+                filter: ['grayscale(100%)', 'grayscale(0%)'],
+            },
+            { duration: 1.2, ease: easeInOutExpo, delay: 0.72 }
+        );
+        return () => bodyTween.stop();
+    }, [isVisible]);
 
     if (!isVisible) return null;
 
     return (
-        <div id="splash-container" className="fixed top-0 left-0 z-[100] flex w-screen h-screen items-center justify-center select-none ">
+        <div className="fixed top-0 left-0 z-[100] flex w-screen h-screen items-center justify-center select-none ">
             <motion.div
                 animate={{
                     backdropFilter: "blur(8px)",
@@ -66,7 +61,7 @@ const SplashScreen = () => {
                     repeatType: "reverse", repeatDelay: .6 }}
                 onAnimationComplete={() => {
                     sessionStorage.setItem(SPLASH_SESSION_KEY, "1");
-                    setIsVisible(false);
+                    setDismissed(true);
                 }}
                 style={{ background: 'rgba(0,0,0,0.9)' }}
                 className="absolute inset-0 flex flex-col items-center justify-center gap-2"
@@ -85,11 +80,10 @@ const SplashScreen = () => {
                         delay: .16, ease: "circOut", duration: .6,
                         repeat: 1,
                         repeatType: "reverse", repeatDelay: .28
-                    }} className="font-light text-sm opacity-25">Build {Data.frontendVersion}</motion.p>
+                    }} className="font-light text-sm opacity-25">Build {process.env.NEXT_PUBLIC_APP_VERSION}</motion.p>
             </motion.div>
 
         </div>
     );
 };
 export default React.memo(SplashScreen, () => true);
-// export default SplashScreen;

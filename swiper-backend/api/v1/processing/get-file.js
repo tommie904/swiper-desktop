@@ -12,7 +12,7 @@ router.get('/processing/file/:tokenId', async (req, res) => {
     try {
         const statusObject = findStatus(tokenId)
 
-        if (!statusObject || !statusObject.localFilePath) {
+        if (!statusObject || !statusObject.localFilePath || statusObject.expired) {
             return formatResponse(res, StatusCodes.NOT_FOUND, ReasonPhrases.NOT_FOUND)
         }
 
@@ -22,7 +22,7 @@ router.get('/processing/file/:tokenId', async (req, res) => {
     }
 });
 
-// Wipes the file off disk and clears its path so it stops showing up as available
+// Wipes the file off disk and marks the row expired
 router.delete('/processing/file/:tokenId', async (req, res) => {
     const tokenId = req?.params?.tokenId
     try {
@@ -33,7 +33,7 @@ router.delete('/processing/file/:tokenId', async (req, res) => {
         }
 
         await deleteStored([statusObject.localFilePath])
-        updateStatus(tokenId, { localFilePath: null })
+        updateStatus(tokenId, { expired: true, expirationDate: new Date() })
 
         formatResponse(res, StatusCodes.OK, { tokenId })
     } catch (ex) {

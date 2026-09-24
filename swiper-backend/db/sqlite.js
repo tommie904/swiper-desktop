@@ -15,6 +15,8 @@ db.exec(`
         tokenId TEXT PRIMARY KEY,
         originalURL TEXT,
         downloadURL TEXT,
+        expirationDate TEXT,
+        expired INTEGER DEFAULT 0,
         status TEXT,
         thumbnailUrl TEXT,
         mediaTitle TEXT,
@@ -59,14 +61,14 @@ db.prepare(`
 `).run(new Date().toISOString())
 
 const STATUS_COLUMNS = [
-    'originalURL', 'downloadURL', 'status', 'statusCode',
+    'originalURL', 'downloadURL', 'expirationDate', 'expired', 'status', 'statusCode',
     'thumbnailUrl', 'mediaTitle', 'uploadDate', 'mediaLength', 'fileSize',
     'fileCodec', 'fileFormat', 'fileType', 'fileName', 'localFilePath', 'progress', 'fallback',
 ]
 
 function rowToStatus(row) {
     if (!row) return null
-    return { ...row, fallback: !!row.fallback }
+    return { ...row, expired: !!row.expired, fallback: !!row.fallback }
 }
 
 function findStatus(tokenId) {
@@ -75,12 +77,14 @@ function findStatus(tokenId) {
 
 function insertStatus(entry) {
     db.prepare(`
-        INSERT INTO status (tokenId, originalURL, downloadURL, status, statusCode)
-        VALUES (@tokenId, @originalURL, @downloadURL, @status, @statusCode)
+        INSERT INTO status (tokenId, originalURL, downloadURL, expirationDate, expired, status, statusCode)
+        VALUES (@tokenId, @originalURL, @downloadURL, @expirationDate, @expired, @status, @statusCode)
     `).run({
         tokenId: entry.tokenId,
         originalURL: entry.originalURL ?? null,
         downloadURL: entry.downloadURL ?? null,
+        expirationDate: entry.expirationDate ?? null,
+        expired: entry.expired ? 1 : 0,
         status: entry.status ?? null,
         statusCode: entry.statusCode ?? null,
     })
@@ -96,7 +100,7 @@ function updateStatus(tokenId, patch) {
     const params = { tokenId }
     for (const key of keys) {
         let value = patch[key]
-        if (key === 'fallback') value = value ? 1 : 0
+        if (key === 'expired' || key === 'fallback') value = value ? 1 : 0
         if (value instanceof Date) value = value.toISOString()
         params[key] = value ?? null
     }
@@ -148,13 +152,22 @@ function recordDownloadStats(fileSize) {
     )
 }
 
-// How much space downloads are using right now, unlike totalBytesDownloaded this goes down once a file's deleted
+// How much space downloads are using right now, unlike totalBytesDownloaded this goes down once cleanup deletes stuff
 function getCurrentDiskUsage() {
     const row = db.prepare(`
         SELECT COUNT(*) AS count, COALESCE(SUM(fileSize), 0) AS bytes
-        FROM status WHERE localFilePath IS NOT NULL
+        FROM status WHERE expired = 0 AND localFilePath IS NOT NULL
     `).get()
     return { count: row.count, bytes: row.bytes }
+}
+
+// Downloads that are past their expiration date and not marked expired yet
+function findExpirable() {
+    const now = new Date().toISOString()
+    return db.prepare(`
+        SELECT tokenId, localFilePath FROM status
+        WHERE expired = 0 AND expirationDate IS NOT NULL AND expirationDate < ?
+    `).all(now)
 }
 
 module.exports = {
@@ -165,4 +178,5 @@ module.exports = {
     getStats,
     recordDownloadStats,
     getCurrentDiskUsage,
+    findExpirable,
 }

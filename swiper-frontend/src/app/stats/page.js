@@ -1,10 +1,8 @@
 'use client'
 
-import './stats.css'
-import '../globals.css'
 import SwiperCard from '../../../components/swiper-card/SwiperCard';
 import useSWR from 'swr';
-import { FETCHER, STATIC_SWIPER_ENDLPOINTS } from '../api-endpoints';
+import { FETCHER, STATIC_SWIPER_ENDPOINTS } from '../api-endpoints';
 import { Spinner } from '@heroui/react';
 import { filesize } from 'filesize';
 import dayjs from 'dayjs';
@@ -21,7 +19,7 @@ const StatTile = ({ label, value }) => (
 const UserStatsPage = () => {
     const t = useTranslations('Stats');
     const tNav = useTranslations('Navbar');
-    const { data, error, isLoading } = useSWR(STATIC_SWIPER_ENDLPOINTS.statsRequest, FETCHER, { dedupingInterval: 5000, refreshWhenHidden: true, })
+    const { data, error, isLoading } = useSWR(STATIC_SWIPER_ENDPOINTS.statsRequest, FETCHER, { dedupingInterval: 5000, refreshWhenHidden: true, })
     const stats = data?.message
 
     // Last 7 days of downloadsByDay, oldest first

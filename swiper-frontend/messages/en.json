@@ -3,7 +3,6 @@
         "appName": "Swiper",
         "cancel": "Cancel",
         "confirm": "Confirm",
-        "clear": "Clear",
         "reset": "Reset",
         "browse": "Browse…",
         "delete": "Delete",
@@ -14,11 +13,10 @@
         "audio": "Audio"
     },
     "Layout": {
-        "privacy": "Privacy",
-        "privacyTooltip": "Open a window to view privacy terms",
-        "privacyModalBody": "Here's a snippet demo / placeholder for the privacy notes.",
         "visitPortfolio": "Visit my portfolio",
-        "version": "Version {version}"
+        "version": "Version {version}",
+        "changelogTooltip": "See what's new in this version",
+        "changelogModalBody": "Changelog entries will show up here once versioned releases start shipping."
     },
     "Navbar": {
         "navTabsLabel": "swiper navigation tabs",
@@ -41,29 +39,46 @@
         "urlInputLabel": "url input field",
         "paste": "Paste",
         "helperText": "Enter the URL to the media you want to download",
+        "helperTextBatch": "{count} URLs entered, these will download as a batch",
         "videoHelp": "Prefer to fetch in video format",
         "audioHelp": "Prefer to fetch in audio format",
         "postProcessingDisabledNotice": "Post-processing is disabled, you can't select the above options until you enable it again.",
         "privateMode": "Private mode",
-        "privateModeHelp": "Don't save this to history",
+        "privateModeHelp": "Don't track any download or input history",
         "fetch": "Fetch",
         "fetchTooltip": "Download media from the entered URL",
+        "requestFailed": "Couldn't reach the server, try again",
         "downloadStarted": "Download started",
+        "downloadStartedBatch": "Downloading from {count} sources",
         "historyTitle": "Download History",
         "historySubtext": "Locally saved download history",
-        "historyEmpty": "There's no download history available right now. Begin downloading to populate this log."
+        "historyEmpty": "There's no download history available right now. Begin downloading to populate this log.",
+        "batchFilterMenuAria": "Filter history by batch",
+        "batchSourceCount": "{count} sources",
+        "clearBatchFilters": "Reset filters",
+        "duplicateSourcesTitle": "Duplicate sources found",
+        "duplicateSourcesMessage": "{count, plural, one {One of these URLs is repeated.} other {# of these URLs are repeated.}} What do you want to do?",
+        "continueAnyway": "Continue anyway",
+        "deleteDuplicatesAndContinue": "Delete duplicates and continue"
     },
     "Settings": {
         "metaDescription": "Configure the behavior of swiper",
         "tabGeneral": "General",
-        "tabDesktop": "Desktop",
+        "tabDownloads": "Downloads",
+        "tabFormat": "Format",
         "tabAdvanced": "Advanced",
-        "globalOptions": "Global options",
+        "interfaceOptions": "Interface & history",
+        "downloadBehavior": "Download behavior",
+        "processingOptions": "Processing",
+        "autoOption": "Auto (skip re-encoding when possible)",
         "embedMetadata": "Embed metadata",
         "disablePostProcessing": "Disable post-processing (files are sent back faster)",
         "fallbackOnFailure": "Fall back to original format on failure",
         "fallbackOnFailureHelp": "If conversion fails, keep the original download instead of failing it",
+        "creatorMode": "Creator mode",
+        "creatorModeHelp": "Near-lossless quality, bigger files, meant for re-editing rather than viewing",
         "autoDownload": "Auto download when ready",
+        "mediaOptions": "Media options",
         "fileNameFormat": "File name format",
         "selectTitleFormat": "Select title format",
         "titleFormatNormal": "Normal",
@@ -72,6 +87,7 @@
         "titleFormatShortened": "Shortened",
         "maxHistoryLength": "Max history length",
         "hideHistoryPane": "Hide history pane",
+        "skipSplashScreen": "Skip splash screen on launch",
         "clearHistoryTitle": "Clear history?",
         "clearHistoryMessage": "This wipes your whole local download history, can't be undone.",
         "clearHistoryOnly": "Clear history only",
@@ -88,8 +104,6 @@
         "selectVideoExtension": "Select video extension",
         "audioChannel": "Audio channel",
         "downloadVideoWithAudio": "Download video with audio",
-        "creatorMode": "Creator mode",
-        "creatorModeHelp": "Near-lossless quality for re-editing, much larger files",
         "preferredAudioCodec": "Preferred audio codec",
         "selectAudioCodec": "Select audio codec",
         "audioFileExtension": "Audio file extension",
@@ -109,7 +123,7 @@
         "extraArgs": "Extra yt-dlp arguments",
         "extraArgsAria": "extra yt-dlp arguments",
         "extraArgsPlaceholder": "ex. --write-thumbnail --no-mtime",
-        "extraArgsDescription": "Passed straight through to yt-dlp, for anything not covered above"
+        "extraArgsDescription": "Passed straight through to yt-dlp. Flags that run commands, read config files, or load cookies (--exec, --config-location, --cookies, ...) are rejected."
     },
     "History": {
         "deleteEntryTitle": "Delete this entry?",
@@ -121,27 +135,26 @@
         "folder": "Folder"
     },
     "DLProgress": {
-        "faviconAlt": "favicon background.",
         "fetchingFrom": "Fetching from {hostname}",
         "invalidOrigin": "an invalid origin",
         "downloadComplete": "Download complete",
         "clickToShowInFolder": "Click to show in folder",
-        "fileNotAvailable": "This download isn't available anymore, you need to send a new request.",
+        "deletedWithDate": "This download was deleted on {date}; you'll need to send a new request.",
+        "deletedNoDate": "This download has already been deleted; you'll need to send a new request.",
         "statusFetchedMedia": "Fetched media",
         "statusDownloadingMedia": "Downloading media",
         "statusConvertingMedia": "Converting media",
         "statusQueued": "Queued",
         "statusFetchingMedia": "Fetching media",
-        "working": "Working...",
+        "working": "Working…",
         "downloadSummaryFor": "Download summary for {title}",
         "errorFetchingMedia": "Error fetching media",
-        "cliLogAria": "cli-entry-log"
+        "cliLogAria": "Command output log"
     },
     "About": {
         "metaDescription": "Learn more about swiper",
         "sourceCode": "Source code (Github)",
-        "serverVersion": "Server version: {version}",
-        "uiVersion": "UI version: {version}"
+        "version": "Version {version}"
     },
     "Stats": {
         "metaDescription": "See how much you've downloaded",
@@ -153,5 +166,17 @@
         "averageSize": "Average size",
         "last7Days": "Last 7 days",
         "downloadsCount": "{count, plural, one {# download} other {# downloads}}"
+    },
+    "FirstRun": {
+        "title": "Set up Swiper",
+        "subtitle": "Swiper needs a few permissions to work well. You can change these later in your system settings.",
+        "allow": "Allow",
+        "granted": "Allowed",
+        "denied": "Denied",
+        "continue": "Continue",
+        "permissions": {
+            "notificationsName": "Notifications",
+            "notificationsDescription": "Let Swiper tell you when a download finishes"
+        }
     }
 }
