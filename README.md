@@ -2,8 +2,6 @@
 
 A free, open-source desktop app for downloading video and audio from the web, built on [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [ffmpeg](https://ffmpeg.org).
 
-yt-dlp is great but lives in a terminal. Swiper puts it behind a simple UI: paste a link, pick video or audio, and get a file in the format you want. Everything runs locally on your machine, with no accounts and no telemetry.
-
 ## Features
 
 ### Downloading
