@@ -8,7 +8,6 @@ const path = require('node:path');
 const express = require('express');
 const bodyParser = require('body-parser');
 const logger = require('pino')();
-const cors = require('cors');
 
 // Where the built frontend lives, different path once packaged
 const FRONTEND_DIR = config.isPackaged
@@ -18,9 +17,6 @@ const FRONTEND_DIR = config.isPackaged
 // Build the express app (routes + middleware), without starting it
 function createApp() {
     const app = express();
-
-    // CORS
-    app.use(cors())
 
     // Parsing json
     app.use(bodyParser.json({ type: 'application/json' }))
@@ -59,7 +55,8 @@ async function startServer(port = 2900) {
     startCleanupSchedule()
 
     return new Promise((resolve, reject) => {
-        server = app.listen(port, () => {
+        // Loopback only, so the API isn't reachable from the LAN
+        server = app.listen(port, '127.0.0.1', () => {
             logger.info(`swiper-backend started on port ${port}`)
             resolve(server)
         })

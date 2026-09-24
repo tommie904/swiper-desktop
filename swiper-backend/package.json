@@ -1,12 +1,16 @@
 {
   "name": "swiper-backend",
   "version": "0.1.1",
-  "description": "Swiper",
-  "author": "uzo",
+  "description": "Express API, Electron main process and yt-dlp/ffmpeg pipeline for Swiper",
+  "author": "uzo (https://github.com/tommie904)",
   "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/tommie904/swiper-desktop#readme",
+  "bugs": "https://github.com/tommie904/swiper-desktop/issues",
+  "keywords": ["yt-dlp", "ffmpeg", "downloader", "electron", "desktop"],
   "repository": {
     "type": "git",
-    "url": "https://github.com/tommie904/swiper-desktop.git"
+    "url": "https://github.com/tommie904/swiper-desktop.git",
+    "directory": "swiper-backend"
   },
   "private": true,
   "main": "electron-main.js",
@@ -28,7 +32,6 @@
     "adm-zip": "^0.6.0",
     "better-sqlite3": "^13.0.3",
     "body-parser": "^1.20.2",
-    "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "ffmpeg-static": "^5.3.0",
@@ -73,7 +76,10 @@
       {
         "from": "node_modules/ffmpeg-static",
         "to": "lib/ffmpeg",
-        "filter": ["ffmpeg.exe", "ffmpeg"]
+        "filter": [
+          "ffmpeg.exe",
+          "ffmpeg"
+        ]
       },
       {
         "from": "../swiper-frontend/out",
@@ -84,10 +90,17 @@
       "node_modules/better-sqlite3/**"
     ],
     "win": {
-      "target": ["nsis", "portable", "zip"],
+      "target": [
+        "nsis",
+        "portable",
+        "zip"
+      ],
       "artifactName": "swiper-${version}-portable-${os}-${arch}.${ext}",
       "extraResources": [
-        { "from": "node_modules/ffprobe-static/bin/win32/x64", "to": "lib/ffmpeg" }
+        {
+          "from": "node_modules/ffprobe-static/bin/win32/x64",
+          "to": "lib/ffmpeg"
+        }
       ]
     },
     "nsis": {
@@ -97,9 +110,15 @@
       "artifactName": "swiper-${version}-quickstart-${os}-${arch}.${ext}"
     },
     "mac": {
-      "target": ["dmg", "zip"],
+      "target": [
+        "dmg",
+        "zip"
+      ],
       "extraResources": [
-        { "from": "node_modules/ffprobe-static/bin/darwin/x64", "to": "lib/ffmpeg" }
+        {
+          "from": "node_modules/ffprobe-static/bin/darwin/x64",
+          "to": "lib/ffmpeg"
+        }
       ],
       "identity": null,
       "hardenedRuntime": false,
@@ -107,9 +126,14 @@
     },
     "afterSign": "scripts/afterSign.js",
     "linux": {
-      "target": ["AppImage"],
+      "target": [
+        "AppImage"
+      ],
       "extraResources": [
-        { "from": "node_modules/ffprobe-static/bin/linux/x64", "to": "lib/ffmpeg" }
+        {
+          "from": "node_modules/ffprobe-static/bin/linux/x64",
+          "to": "lib/ffmpeg"
+        }
       ]
     }
   }

@@ -1,9 +1,16 @@
 {
   "name": "swiper-frontend",
   "version": "0.1.1",
-  "description": "Next.js UI for Swiper, statically exported and served by the Electron backend",
-  "author": "uzo",
+  "description": "media downloader that supports various sources.",
+  "author": "uzo (https://github.com/tommie904)",
   "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/tommie904/swiper-desktop#readme",
+  "bugs": "https://github.com/tommie904/swiper-desktop/issues",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tommie904/swiper-desktop.git",
+    "directory": "swiper-frontend"
+  },
   "private": true,
   "engines": {
     "node": ">=20"
