@@ -1,8 +1,7 @@
 "use client"
 
-import { Inter, IBM_Plex_Mono, Fira_Mono } from "next/font/google";
+import { Fira_Mono } from "next/font/google";
 import "./globals.css";
-import { Suspense } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import SwiperNavbar from "../../components/navbar/Navbar";
 import Titlebar from "../../components/titlebar/Titlebar";
@@ -16,7 +15,6 @@ import { getMessagesForLocale } from "../../utils/i18n";
 import SwiperToastProvider from "../../components/toast/SwiperToastProvider";
 import SplashScreen from "../../components/splash-screen/SplashScreen";
 
-const inter = Inter({ subsets: ["latin"] });
 const fira_mono = Fira_Mono({ weight: "400", subsets: ["latin"] });
 
 export default function RootLayout({ children }) {
@@ -27,24 +25,21 @@ export default function RootLayout({ children }) {
     <html lang={locale} className="dark tracking-wider ">
       <body className={`${fira_mono.className} `}>
         <NextIntlClientProvider locale={locale} messages={messages}>
-          {/* splash screen */}
-          <SplashScreen />
+          <SplashScreen/>
 
           {/* Global modal */}
-          <SwiperModal />
+          <SwiperModal/>
 
           {/* renders queued toasts */}
-          <SwiperToastProvider />
+          <SwiperToastProvider/>
 
-          <main id='swiper-main' className="swiper-main flex flex-col">
+          <main className="flex flex-col">
             <ClientInit />
-            <Titlebar title={`${SwiperData.programName} ${SwiperData.frontendVersion}`} />
+            <Titlebar title={`${SwiperData.programName} ${process.env.NEXT_PUBLIC_APP_VERSION}`} />
             <SwiperNavbar />
-            <NuqsAdapter>
-              <div id='swiper-children'>
-                {children}
-              </div>
-            </NuqsAdapter>
+            <div id="swiper-children">
+              <NuqsAdapter>{children}</NuqsAdapter>
+            </div>
 
             <Footer />
           </main>

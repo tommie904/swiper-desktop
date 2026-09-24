@@ -1,27 +1,50 @@
 // Libraries
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const express = require('express');
 const { z } = require('zod');
+const logger = require('pino')();
 
 const { formatResponse } = require('../../../utils/response');
 const { StatusCodes } = require('http-status-codes');
-const { dlpDownload } = require('../../../utils/yt-dlp');
+const { dlpDownload, splitShellArgs, isDeniedFlag } = require('../../../utils/yt-dlp');
 const { ProcessingPhrases, ProcessingCodes } = require('../../../objects/status_definitions');
 const { TitleFormatMapping } = require('../../../objects/dlp_definitions');
 const { insertStatus, updateStatus, recordDownloadStats } = require('../../../db/sqlite');
 const { persistDownload } = require('../../../storage/local-storage');
 const { createQueue } = require('../../../queue/queue');
+const config = require('../../../config');
 
 const mediaProcessingQueue = createQueue()
+
+// these come from settings and are often empty. empty is fine, a set value has to match
+const blankOr = (re, message) => z.string().refine((s) => s === '' || re.test(s), { message })
+
+// reject extraArgs containing a denied yt-dlp flag (same list yt-dlp.js enforces)
+const safeExtraArgs = (str) => splitShellArgs(str).every((t) => !isDeniedFlag(t))
+
+// download dir has to be an existing absolute folder, like the settings picker returns
+const isExistingDir = (dir) => {
+    if (dir === '') return true
+    if (!path.isAbsolute(dir) || dir.includes('\0')) return false
+    try {
+        return fs.statSync(dir).isDirectory()
+    } catch {
+        return false
+    }
+}
 
 // Zod schema for request body
 const processSchema = z.object({
     inputURL: z.string().url().refine(u => /^https?:\/\//i.test(u), { message: 'Only http/https URLs are allowed' }),
     downloadOptions: z.object({
-        height: z.number().int().positive().optional(),
-        preferredCodec: z.enum(['libx264', 'libx265', 'libvpx-vp8', 'libvpx-vp9']).optional(),
-        videoExtension: z.enum(['mp4', 'webm', 'mpeg']).optional(),
-        audioCodec: z.enum(['opus', 'flac', 'aac', 'vorbis']).optional(),
-        audioExtension: z.enum(['mp3', 'm4a', 'webm', 'wav', 'ogg', 'flac']).optional(),
+        // 'auto' means "whatever yt-dlp already delivered", skipping ffmpeg for that dimension
+        height: z.union([z.literal('auto'), z.number().int().positive().max(4320)]).optional(),
+        preferredCodec: z.enum(['auto', 'libx264', 'libx265', 'libvpx', 'libvpx-vp9', 'libaom-av1']).optional(),
+        videoExtension: z.enum(['auto', 'mp4', 'webm', 'mkv', 'mov', 'mpeg']).optional(),
+        audioCodec: z.enum(['auto', 'opus', 'flac', 'aac', 'vorbis', 'mp3', 'alac', 'pcm_s16le']).optional(),
+        audioExtension: z.enum(['auto', 'mp3', 'm4a', 'webm', 'wav', 'ogg', 'flac', 'aac', 'opus']).optional(),
         titleFormat: z.enum(['normal', 'nerdy', 'pretty', 'shortened']).optional(),
         videoUnmuted: z.boolean().optional(),
         embedMetadata: z.boolean().optional(),
@@ -29,22 +52,16 @@ const processSchema = z.object({
         disablePostProcessing: z.boolean().optional(),
         fallbackOnProcessingFailure: z.boolean().optional(),
         creatorMode: z.boolean().optional(),
-        audioQuality: z.number().int().min(0).max(10).optional(),
-        downloadDirectory: z.string().optional(),
+        privateMode: z.boolean().optional(),
+        downloadDirectory: z.string().refine(isExistingDir, 'Download directory must be an existing folder').optional(),
         downloadSubtitles: z.boolean().optional(),
-        subtitleLanguage: z.string().optional(),
+        subtitleLanguage: blankOr(/^[A-Za-z0-9][A-Za-z0-9.*_-]*(,[A-Za-z0-9][A-Za-z0-9.*_-]*)*$/, 'Invalid subtitle language').optional(),
         embedChapters: z.boolean().optional(),
         sponsorblockRemove: z.boolean().optional(),
-        rateLimit: z.string().optional(),
-        extraArgs: z.string().optional(),
+        rateLimit: blankOr(/^\d+(\.\d+)?[KMG]?$/i, 'Rate limit must look like 2M or 500K').optional(),
+        extraArgs: z.string().refine(safeExtraArgs, 'That argument list contains a flag that isn\'t allowed').optional(),
     }).optional(),
 });
-
-// Sqids
-const Sqids = require('sqids').default
-const sqids = new Sqids({
-    alphabet: 'FxnXM1kBN6cuhsAvjW3Co7l2RePyY8DwaU04Tzt9fHQrqSVKdpimLGIJOgb5ZE',
-})
 
 // Queue processing
 mediaProcessingQueue.process(async (job) => {
@@ -52,16 +69,19 @@ mediaProcessingQueue.process(async (job) => {
 
     updateStatus(tokenId, { status: ProcessingPhrases.PROCESSING, statusCode: ProcessingCodes.PROCESSING })
 
-    // dlpDownload calls this as it moves through downloading/converting so the status page can show real progress
+    // dlpDownload pushes status/progress patches as it runs and throws on failure (see onFailed below)
     const downloadResponse = await dlpDownload(tokenId, inputURL, null, options, (patch) => updateStatus(tokenId, patch))
 
+    // dlpDownload only returns falsy if tokenId/options are missing, which can't happen here. kept as a guard
     if (!downloadResponse?.localPath) {
-        const status = downloadResponse?.message ? `${ProcessingPhrases.FAILED} (${downloadResponse.message})` : ProcessingPhrases.FAILED
-        updateStatus(tokenId, { status, statusCode: ProcessingCodes.FAILED })
+        updateStatus(tokenId, { status: ProcessingPhrases.FAILED, statusCode: ProcessingCodes.FAILED, expired: true, expirationDate: new Date() })
         return
     }
 
     const persistedPath = await persistDownload(tokenId, downloadResponse.localPath, downloadResponse.videoName, options.downloadDirectory)
+
+    const expDate = new Date()
+    expDate.setHours(expDate.getHours() + config.FILE_RETENTION_HOURS)
 
     const status = downloadResponse?.fallback
         ? `Warning: couldn't convert to your requested format, kept the original instead (${downloadResponse.fallbackReason}).`
@@ -73,7 +93,8 @@ mediaProcessingQueue.process(async (job) => {
         fallback: !!downloadResponse?.fallback,
         downloadURL: `/api/v1/processing/file/${tokenId}`,
         thumbnailUrl: '',
-        mediaTitle: downloadResponse?.fileInfo?.mediaTitle,
+        mediaTitle: options.privateMode ? null : downloadResponse?.fileInfo?.mediaTitle,
+        expirationDate: expDate,
         mediaLength: Number(downloadResponse?.fileInfo?.mediaLength || 0),
         fileSize: Number(downloadResponse?.fileInfo?.fileSize || 0),
         fileCodec: downloadResponse?.fileInfo?.fileCodec,
@@ -83,27 +104,25 @@ mediaProcessingQueue.process(async (job) => {
         localFilePath: persistedPath,
     })
 
-    try {
-        recordDownloadStats(downloadResponse?.fileInfo?.fileSize)
-    } catch (statsErr) {
-        console.error('Failed to update stats:', statsErr)
+    if (!options.privateMode) {
+        try {
+            recordDownloadStats(downloadResponse?.fileInfo?.fileSize)
+        } catch (statsErr) {
+            logger.error(statsErr, 'failed to update stats')
+        }
     }
 })
 
 mediaProcessingQueue.onFailed((job, err) => {
-    console.error(`Job for ${job?.data?.tokenId} failed:`, err)
     const { tokenId } = job.data
-    updateStatus(tokenId, { status: ProcessingPhrases.FAILED, statusCode: ProcessingCodes.FAILED })
+    logger.error(err, `job ${tokenId} failed`)
+    const status = err?.message ? `${ProcessingPhrases.FAILED} (${err.message})` : ProcessingPhrases.FAILED
+    updateStatus(tokenId, { status, statusCode: ProcessingCodes.FAILED, expired: true, expirationDate: new Date() })
 })
 
 // Define express
 const router = express.Router();
 router.post('/processing/process', async (req, res) => {
-    // Begin processing and return a 200 if processing has started
-    // Generate a token ID for later use
-    // Update the SQLite entry as the video is processed, so the status endpoint can fetch from it
-    // After processing is done populate the downloadURL field
-
     let tokenId = null;
 
     try {
@@ -114,7 +133,8 @@ router.post('/processing/process', async (req, res) => {
 
         const inputURL = parsed.data.inputURL
         const downloadOptions = parsed.data.downloadOptions
-        tokenId = sqids.encode([Date.now(), Math.floor(Math.random() * 1000000)])
+        // unguessable, since the tokenId alone authorizes fetching or deleting the file
+        tokenId = crypto.randomBytes(12).toString('base64url')
 
         const options = {
             height: 1080,
@@ -126,23 +146,22 @@ router.post('/processing/process', async (req, res) => {
             audioCodec: 'aac',
             audioExtension: 'm4a',
             audioOnly: false,
-            audioQuality: 0,
             disablePostProcessing: false,
             fallbackOnProcessingFailure: false,
-            creatorMode: false,
             ...(downloadOptions ?? {}),
         }
         options.titleFormat = TitleFormatMapping[options.titleFormat] ?? options.titleFormat
 
-        insertStatus({ tokenId, originalURL: inputURL, downloadURL: null, status: ProcessingPhrases.QUEUED, statusCode: ProcessingCodes.QUEUED })
+        // Private mode: still need a status row to track progress, just don't remember the source URL in it
+        insertStatus({ tokenId, originalURL: options.privateMode ? null : inputURL, expired: false, downloadURL: null, status: ProcessingPhrases.QUEUED, statusCode: ProcessingCodes.QUEUED })
 
         mediaProcessingQueue.add({ tokenId, inputURL, options })
 
         formatResponse(res, StatusCodes.OK, { tokenId })
     } catch (ex) {
-        console.error(ex)
+        logger.error(ex, 'could not queue request')
         if (tokenId) {
-            updateStatus(tokenId, { status: ProcessingPhrases.FAILED, statusCode: ProcessingCodes.FAILED })
+            updateStatus(tokenId, { status: ProcessingPhrases.FAILED, statusCode: ProcessingCodes.FAILED, expired: true, expirationDate: new Date() })
         }
         formatResponse(res, StatusCodes.INTERNAL_SERVER_ERROR, 'Could not queue your request, please try again.')
     }

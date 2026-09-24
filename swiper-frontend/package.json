@@ -1,19 +1,28 @@
 {
   "name": "swiper-frontend",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "description": "media downloader that supports various sources.",
+  "author": "uzo (https://github.com/tommie904)",
   "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/tommie904/swiper-desktop#readme",
+  "bugs": "https://github.com/tommie904/swiper-desktop/issues",
   "repository": {
     "type": "git",
-    "url": "https://github.com/tommie904/swiper-desktop.git"
+    "url": "https://github.com/tommie904/swiper-desktop.git",
+    "directory": "swiper-frontend"
   },
   "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint ."
   },
   "dependencies": {
+    "@heroicons/react": "^2.2.0",
     "@heroui/react": "^3.0.1",
     "@heroui/styles": "^3.0.1",
     "@mesh-gradient/react": "^1.5.0",
@@ -21,13 +30,14 @@
     "dayjs": "^1.11.20",
     "filesize": "^11.0.14",
     "http-status-codes": "^2.3.0",
-    "humanize-duration": "^3.33.2",
-    "motion": "^12.42.2",
+    "motion": "^13.1.1",
     "next": "^16.2.1",
     "next-intl": "^4.13.2",
     "nuqs": "^2.8.9",
+    "random-word-slugs": "^0.1.7",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
+    "sqids": "^0.3.0",
     "swr": "^2.4.1",
     "zustand": "^5.0.12"
   },
@@ -35,7 +45,6 @@
     "@tailwindcss/postcss": "^4.2.2",
     "@types/node": "25.5.0",
     "@types/react": "19.2.14",
-    "electron": "^43.1.1",
     "eslint": "^9",
     "eslint-config-next": "16.2.1",
     "postcss": "^8",

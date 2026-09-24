@@ -1,4 +1,4 @@
-// Config and paths, works whether running inside Electron or plain node
+// Config and paths, works whether we're running inside Electron or plain node
 const path = require('node:path')
 
 // require('electron') just gives back a path string when run outside electron, not the real module
@@ -17,6 +17,8 @@ const isPackaged = isElectron && electronApp.isPackaged
 
 const PORT = Number(process.env.PORT) || 2900
 const QUEUE_CONCURRENCY = 1
+const FILE_RETENTION_HOURS = 24
+const CLEANUP_INTERVAL_MS = 60 * 60 * 1000 // hourly
 
 // Where the database and downloads live
 function getUserDataDir() {
@@ -35,6 +37,8 @@ module.exports = {
     isPackaged,
     PORT,
     QUEUE_CONCURRENCY,
+    FILE_RETENTION_HOURS,
+    CLEANUP_INTERVAL_MS,
     getUserDataDir,
     getDownloadsDir,
 }

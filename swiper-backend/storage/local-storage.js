@@ -12,7 +12,8 @@ function getStorageDir(customDir) {
 async function persistDownload(tokenId, localPath, filename, customDir) {
     const destDir = path.join(getStorageDir(customDir), tokenId)
     await fsp.mkdir(destDir, { recursive: true })
-    const destPath = path.join(destDir, filename)
+    // basename so a title with path separators can't escape destDir
+    const destPath = path.join(destDir, path.basename(filename))
 
     try {
         await fsp.rename(localPath, destPath)
@@ -26,8 +27,7 @@ async function persistDownload(tokenId, localPath, filename, customDir) {
     return destPath
 }
 
-// deletes the folder for each file, takes full paths not tokenIds since the
-// download dir can change later and old rows point at wherever they actually landed
+// delete the per-token folder for each file. takes full paths not tokenIds, since old rows point at wherever the file actually landed
 async function deleteStored(filePaths) {
     for (const filePath of filePaths) {
         if (!filePath) continue

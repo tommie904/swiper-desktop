@@ -1,7 +1,5 @@
 'use client'
 
-import './settings.css'
-import '../globals.css'
 import { Tabs, TabList, Tab, TabPanel, Switch, Select, ListBox, ListBoxItem, NumberField, Button, Description, InputGroup } from '@heroui/react';
 import SwiperCard from '../../../components/swiper-card/SwiperCard';
 import { confirmDialog } from '../../../components/confirm-dialog/ConfirmDialog';
@@ -22,6 +20,7 @@ const SettingsPage = () => {
     const [showNotifications, setShowNotifications] = useState(true);
     const [hideHistoryPane, setHideHistoryPane] = useState(false);
     const [creatorMode, setCreatorMode] = useState(false);
+    const [skipSplashScreen, setSkipSplashScreen] = useState(false);
 
     // Desktop settings
     const [downloadDirectory, setDownloadDirectory] = useState('');
@@ -44,11 +43,13 @@ const SettingsPage = () => {
     const [videoExt, setVideoExt] = useState('mp4');
     const [audioExt, setAudioExt] = useState('m4a');
 
-    // Load persisted values from localStorage after hydration
+    // one-time hydration of persisted settings from localStorage after mount
     useEffect(() => {
+        /* eslint-disable react-hooks/set-state-in-effect -- loading client-only persisted state, not derivable during render */
         setUseMetadata(getSettingsValue('embedMetadata'));
         setProcessingDisabled(getSettingsValue('disablePostProcessing'));
         setFallbackOnFailure(getSettingsValue('fallbackOnProcessingFailure'));
+        setCreatorMode(getSettingsValue('creatorMode'));
         setVideoUnmuted(getSettingsValue('videoUnmuted'));
         setAutoDownload(getSettingsValue('autoDownload'));
         setTitleFormat(getSettingsValue('titleFormat'));
@@ -58,8 +59,8 @@ const SettingsPage = () => {
         setVideoExt(getSettingsValue('videoExtension'));
         setAudioExt(getSettingsValue('audioExtension'));
         setShowNotifications(getSettingsValue('showNotifications'));
-        setCreatorMode(getSettingsValue('creatorMode'));
         setHideHistoryPane(getSettingsValue('hideHistoryPane'));
+        setSkipSplashScreen(getSettingsValue('skipSplashScreen'));
         setDownloadDirectory(getSettingsValue('downloadDirectory'));
         setDownloadSubtitles(getSettingsValue('downloadSubtitles'));
         setSubtitleLanguage(getSettingsValue('subtitleLanguage'));
@@ -67,6 +68,7 @@ const SettingsPage = () => {
         setSponsorblockRemove(getSettingsValue('sponsorblockRemove'));
         setRateLimit(getSettingsValue('rateLimit'));
         setExtraArgs(getSettingsValue('extraArgs'));
+        /* eslint-enable react-hooks/set-state-in-effect */
     }, []);
 
     // Open the native folder picker and save the pick
@@ -78,9 +80,10 @@ const SettingsPage = () => {
         }
     }
 
-    // Preset data
-    var presets = {
+    // dropdown options. "auto" keeps yt-dlp's own output for that dimension unless another choice needs ffmpeg
+    const presets = {
         resolutions: [
+            { title: t('Settings.autoOption'), value: 'auto' },
             { title: '240p', value: 240 },
             { title: '360p', value: 360 },
             { title: '480p', value: 480 },
@@ -90,48 +93,60 @@ const SettingsPage = () => {
             { title: '2160p', value: 2160 },
             { title: '4320p', value: 4320 },
         ],
-        video_codecs: [
+        videoCodecs: [
+            { title: t('Settings.autoOption'), value: 'auto' },
             { title: 'H.264', value: 'libx264' },
-            { title: 'H.265', value: 'libx265' },
-            { title: 'VP8', value: 'libvpx-vp8' },
-            { title: 'VP9', value: 'libvpx-vp9' }
+            { title: 'H.265 / HEVC', value: 'libx265' },
+            { title: 'VP8', value: 'libvpx' },
+            { title: 'VP9', value: 'libvpx-vp9' },
+            { title: 'AV1', value: 'libaom-av1' },
         ],
-        audio_codecs: [
+        audioCodecs: [
+            { title: t('Settings.autoOption'), value: 'auto' },
             { title: 'Opus', value: 'opus' },
             { title: 'FLAC', value: 'flac' },
             { title: 'AAC', value: 'aac' },
             { title: 'Vorbis', value: 'vorbis' },
+            { title: 'MP3', value: 'mp3' },
+            { title: 'ALAC', value: 'alac' },
+            { title: 'PCM / WAV', value: 'pcm_s16le' },
         ],
-        title_formats: [
+        titleFormats: [
             { title: t('Settings.titleFormatNormal'), value: 'normal' },
             { title: t('Settings.titleFormatNerdy'), value: 'nerdy' },
             { title: t('Settings.titleFormatPretty'), value: 'pretty' },
             { title: t('Settings.titleFormatShortened'), value: 'shortened' },
         ],
         languages: [
-            { title: t('Settings.languageEnglish'), value: 'en' }, // only the real ones, add more as they ship
+            { title: t('Settings.languageEnglish'), value: 'en' }, // add more as locales ship
         ],
-        video_extensions: [
+        videoExtensions: [
+            { title: t('Settings.autoOption'), value: 'auto' },
             { title: 'MP4', value: 'mp4' },
             { title: 'WEBM', value: 'webm' },
-            { title: 'MPEG', value: 'mpeg' }
+            { title: 'MKV', value: 'mkv' },
+            { title: 'MOV', value: 'mov' },
+            { title: 'MPEG', value: 'mpeg' },
         ],
-        audio_extensions: [
+        audioExtensions: [
+            { title: t('Settings.autoOption'), value: 'auto' },
             { title: 'MP3', value: 'mp3' },
             { title: 'M4A', value: 'm4a' },
+            { title: 'AAC', value: 'aac' },
+            { title: 'OPUS', value: 'opus' },
             { title: 'WEBM', value: 'webm' },
             { title: 'WAV', value: 'wav' },
             { title: 'OGG', value: 'ogg' },
-            { title: 'FLAC', value: 'flac' }
+            { title: 'FLAC', value: 'flac' },
         ],
     }
 
-    // Filter extensions to only show compatible options for the selected codec
-    const compatibleVideoExts = presets.video_extensions.filter(
-        (ext) => getCompatibleVideoExtensions(videoCodec).includes(ext.value)
+    // filter extensions to what the codec supports. "auto" always stays available
+    const compatibleVideoExts = presets.videoExtensions.filter(
+        (ext) => ext.value === 'auto' || getCompatibleVideoExtensions(videoCodec).includes(ext.value)
     )
-    const compatibleAudioExts = presets.audio_extensions.filter(
-        (ext) => getCompatibleAudioExtensions(audioCodec).includes(ext.value)
+    const compatibleAudioExts = presets.audioExtensions.filter(
+        (ext) => ext.value === 'auto' || getCompatibleAudioExtensions(audioCodec).includes(ext.value)
     )
 
     // When the video codec changes, auto-correct the extension if it's no longer compatible
@@ -140,7 +155,7 @@ const SettingsPage = () => {
         setVideoCodec(codec)
         modifySettings('preferredCodec', codec)
         const compatible = getCompatibleVideoExtensions(codec)
-        if (!compatible.includes(videoExt)) {
+        if (videoExt !== 'auto' && !compatible.includes(videoExt)) {
             const newExt = compatible[0] || 'mp4'
             setVideoExt(newExt)
             modifySettings('videoExtension', newExt)
@@ -153,7 +168,7 @@ const SettingsPage = () => {
         setAudioCodec(codec)
         modifySettings('audioCodec', codec)
         const compatible = getCompatibleAudioExtensions(codec)
-        if (!compatible.includes(audioExt)) {
+        if (audioExt !== 'auto' && !compatible.includes(audioExt)) {
             const newExt = compatible[0] || 'm4a'
             setAudioExt(newExt)
             modifySettings('audioExtension', newExt)
@@ -170,34 +185,23 @@ const SettingsPage = () => {
                 <Tabs variant='primary'>
                     <TabList className='swiper-style'>
                         <Tab id="general">{t('Settings.tabGeneral')}</Tab>
-                        <Tab id="video" isDisabled={isProcessingDisabled}>{t('Common.video')}</Tab>
-                        <Tab id="audio" isDisabled={isProcessingDisabled}>{t('Common.audio')}</Tab>
-                        <Tab id="desktop">{t('Settings.tabDesktop')}</Tab>
+                        <Tab id="downloads">{t('Settings.tabDownloads')}</Tab>
+                        <Tab id="format" isDisabled={isProcessingDisabled}>{t('Settings.tabFormat')}</Tab>
                         <Tab id="advanced">{t('Settings.tabAdvanced')}</Tab>
                     </TabList>
                     <TabPanel id="general">
                         <div className='flex gap-4 flex-col'>
                             <div className='flex gap-5 flex-col'>
-                                <p className='text-sm opacity-75'>{t('Settings.globalOptions')}</p>
-
-                                <Switch isSelected={isProcessingDisabled} onChange={(v) => { setProcessingDisabled(v); modifySettings('disablePostProcessing', v); }}>
-                                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                                    <Switch.Content>{t('Settings.disablePostProcessing')}</Switch.Content>
-                                </Switch>
-
-                                <Switch isDisabled={isProcessingDisabled} isSelected={fallbackOnFailure} onChange={(v) => { setFallbackOnFailure(v); modifySettings('fallbackOnProcessingFailure', v); }}>
-                                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                                    <Switch.Content>{t('Settings.fallbackOnFailure')}<br /><span className='text-xs opacity-50'>{t('Settings.fallbackOnFailureHelp')}</span></Switch.Content>
-                                </Switch>
+                                <p className='text-sm opacity-75'>{t('Settings.interfaceOptions')}</p>
 
                                 <Switch isSelected={hideHistoryPane} onChange={(v) => { setHideHistoryPane(v); modifySettings('hideHistoryPane', v); }}>
                                     <Switch.Control><Switch.Thumb /></Switch.Control>
                                     <Switch.Content>{t('Settings.hideHistoryPane')}</Switch.Content>
                                 </Switch>
 
-                                <Switch isDisabled={isProcessingDisabled} isSelected={creatorMode} onChange={(v) => { setCreatorMode(v); modifySettings('creatorMode', v); }}>
+                                <Switch isSelected={skipSplashScreen} onChange={(v) => { setSkipSplashScreen(v); modifySettings('skipSplashScreen', v); }}>
                                     <Switch.Control><Switch.Thumb /></Switch.Control>
-                                    <Switch.Content>{t('Settings.creatorMode')}<br /><span className='text-xs opacity-50'>{t('Settings.creatorModeHelp')}</span></Switch.Content>
+                                    <Switch.Content>{t('Settings.skipSplashScreen')}</Switch.Content>
                                 </Switch>
 
                                 <div className='flex flex-col gap-2'>
@@ -213,7 +217,7 @@ const SettingsPage = () => {
                                             <Select.Indicator />
                                         </Select.Trigger>
                                         <Select.Popover >
-                                            <ListBox items={presets.title_formats}>
+                                            <ListBox items={presets.titleFormats}>
                                                 {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
                                             </ListBox>
                                         </Select.Popover>
@@ -269,124 +273,7 @@ const SettingsPage = () => {
                             </div>
                         </div>
                     </TabPanel>
-                    <TabPanel id="video">
-                        <div className='flex gap-4 flex-col'>
-                            <div className='flex flex-col gap-2'>
-      <p className='text-sm opacity-75'>{t('Settings.preferredVideoResolution')}</p>
-                            <Select
-                                fullWidth
-                                isDisabled={isProcessingDisabled}
-                                defaultSelectedKey={String(getSettingsValue('height'))}
-                                onSelectionChange={(key) => { modifySettings('height', Number(key)) }}
-                            >
-                                <Select.Trigger className={"swiper-style"}>
-                                    <Select.Value placeholder={t('Settings.selectVideoResolution')} />
-                                    <Select.Indicator />
-                                </Select.Trigger>
-                                <Select.Popover>
-                                    <ListBox items={presets.resolutions}>
-                                        {(item) => <ListBoxItem id={String(item.value)}>{item.title}</ListBoxItem>}
-                                    </ListBox>
-                                </Select.Popover>
-                            </Select>
-                            </div>
-                            
-                            
-                            <div className='flex flex-col gap-2'>
-                            <p className='text-sm opacity-75'>{t('Settings.preferredVideoCodec')}</p>
-                            <Select
-                                fullWidth
-                                isDisabled={isProcessingDisabled}
-                                defaultSelectedKey={getSettingsValue('preferredCodec')}
-                                onSelectionChange={handleVideoCodecChange}
-                            >
-                                <Select.Trigger className={"swiper-style"}>
-                                    <Select.Value placeholder={t('Settings.selectVideoCodec')} />
-                                    <Select.Indicator />
-                                </Select.Trigger>
-                                <Select.Popover>
-                                    <ListBox items={presets.video_codecs}>
-                                        {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
-                                    </ListBox>
-                                </Select.Popover>
-                            </Select>
-                            </div>
-
-                            <div className='flex flex-col gap-2'>
-                            <p className='text-sm opacity-75'>{t('Settings.videoFileExtension')}</p>
-                            <Select
-                                fullWidth
-                                isDisabled={isProcessingDisabled}
-                                selectedKey={videoExt}
-                                onSelectionChange={(key) => { const ext = String(key); setVideoExt(ext); modifySettings('videoExtension', ext) }}
-                            >
-                                <Select.Trigger className={"swiper-style"}>
-                                    <Select.Value placeholder={t('Settings.selectVideoExtension')} />
-                                    <Select.Indicator />
-                                </Select.Trigger>
-                                <Select.Popover>
-                                    <ListBox items={compatibleVideoExts}>
-                                        {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
-                                    </ListBox>
-                                </Select.Popover>
-                            </Select>
-
-                            
-                        </div>
-                        </div>
-
-                        <div className='flex flex-col mt-2 gap-2'>
-                            <p className='text-sm opacity-75'>{t('Settings.audioChannel')}</p>
-                            <Switch isSelected={isVideoUnmuted} isDisabled={isProcessingDisabled} onChange={(v) => { setVideoUnmuted(v); modifySettings('videoUnmuted', v); }}>
-                                <Switch.Control><Switch.Thumb /></Switch.Control>
-                                <Switch.Content>{t('Settings.downloadVideoWithAudio')}</Switch.Content>
-                            </Switch>
-                        </div>
-                    </TabPanel>
-                    <TabPanel id="audio">
-                        <div className='flex gap-4 flex-col'>
-                            <div className='flex flex-col gap-2'>
-                            <p className='text-sm opacity-75'>{t('Settings.preferredAudioCodec')}</p>
-                            <Select
-                                fullWidth
-                                isDisabled={isProcessingDisabled}
-                                defaultSelectedKey={getSettingsValue('audioCodec')}
-                                onSelectionChange={handleAudioCodecChange}
-                            >
-                                <Select.Trigger className={"swiper-style"}>
-                                    <Select.Value placeholder={t('Settings.selectAudioCodec')} />
-                                    <Select.Indicator />
-                                </Select.Trigger>
-                                <Select.Popover>
-                                    <ListBox items={presets.audio_codecs}>
-                                        {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
-                                    </ListBox>
-                                </Select.Popover>
-                            </Select>
-                            </div>
-                            
-                            <div className='flex flex-col gap-2'>
-                            <p className='text-sm opacity-75'>{t('Settings.audioFileExtension')}</p>
-                            <Select
-                                fullWidth
-                                isDisabled={isProcessingDisabled}
-                                selectedKey={audioExt}
-                                onSelectionChange={(key) => { const ext = String(key); setAudioExt(ext); modifySettings('audioExtension', ext) }}
-                            >
-                                <Select.Trigger className={"swiper-style"}>
-                                    <Select.Value placeholder={t('Settings.selectAudioExtension')} />
-                                    <Select.Indicator />
-                                </Select.Trigger>
-                                <Select.Popover>
-                                    <ListBox items={compatibleAudioExts}>
-                                        {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
-                                    </ListBox>
-                                </Select.Popover>
-                            </Select>
-                        </div>
-                        </div>
-                    </TabPanel>
-                    <TabPanel id="desktop">
+                    <TabPanel id="downloads">
                         <div className='flex gap-4 flex-col'>
                             <p className='text-sm opacity-75'>{t('Settings.downloadDirectory')}</p>
                             <div className='flex gap-2 items-center'>
@@ -398,15 +285,19 @@ const SettingsPage = () => {
                             </div>
                             <Description>{t('Settings.whereDownloadsSaved')}</Description>
 
+                            <p className='text-sm opacity-75 mt-2'>{t('Settings.downloadBehavior')}</p>
+
+                            <Switch isSelected={autoDownload} onChange={(v) => { setAutoDownload(v); modifySettings('autoDownload', v); }}>
+                                <Switch.Control><Switch.Thumb /></Switch.Control>
+                                <Switch.Content>{t('Settings.autoDownload')}</Switch.Content>
+                            </Switch>
+
                             <Switch isSelected={showNotifications} onChange={(v) => { setShowNotifications(v); modifySettings('showNotifications', v); }}>
                                 <Switch.Control><Switch.Thumb /></Switch.Control>
                                 <Switch.Content>{t('Settings.showNotificationOnFinish')}</Switch.Content>
                             </Switch>
-                        </div>
-                    </TabPanel>
-                    <TabPanel id="advanced">
-                        <div className='flex gap-4 flex-col'>
-                            <p className='text-sm opacity-75'>{t('Settings.ytDlpOptions')}</p>
+
+                            <p className='text-sm opacity-75 mt-2'>{t('Settings.mediaOptions')}</p>
 
                             <Switch isSelected={downloadSubtitles} onChange={(v) => { setDownloadSubtitles(v); modifySettings('downloadSubtitles', v); }}>
                                 <Switch.Control><Switch.Thumb /></Switch.Control>
@@ -437,33 +328,170 @@ const SettingsPage = () => {
                                 <Switch.Control><Switch.Thumb /></Switch.Control>
                                 <Switch.Content>{t('Settings.removeSponsorSegments')}</Switch.Content>
                             </Switch>
-
-<div className='flex flex-col gap-2'>
-                            <p className='text-sm opacity-75'>{t('Settings.rateLimit')}</p>
-                            <InputGroup fullWidth>
-                                <InputGroup.Input
-                                    className='swiper-style'
-                                    aria-label={t('Settings.rateLimitAria')}
-                                    placeholder={t('Settings.rateLimitPlaceholder')}
-                                    value={rateLimit}
-                                    onChange={(e) => { setRateLimit(e.target.value); modifySettings('rateLimit', e.target.value) }}
-                                />
-                            </InputGroup>
-</div>
-
-<div className='flex flex-col gap-2'>
-                            <p className='text-sm opacity-75'>{t('Settings.extraArgs')}</p>
-                            <InputGroup fullWidth>
-                                <InputGroup.Input
-                                    className='swiper-style'
-                                    aria-label={t('Settings.extraArgsAria')}
-                                    placeholder={t('Settings.extraArgsPlaceholder')}
-                                    value={extraArgs}
-                                    onChange={(e) => { setExtraArgs(e.target.value); modifySettings('extraArgs', e.target.value) }}
-                                />
-                            </InputGroup>
-                            <Description>{t('Settings.extraArgsDescription')}</Description>
                         </div>
+                    </TabPanel>
+                    <TabPanel id="format">
+                        <div className='flex gap-4 flex-col'>
+                            <p className='text-sm opacity-75'>{t('Common.video')}</p>
+
+                            <div className='flex flex-col gap-2'>
+                                <p className='text-sm opacity-75'>{t('Settings.preferredVideoResolution')}</p>
+                                <Select
+                                    fullWidth
+                                    isDisabled={isProcessingDisabled}
+                                    defaultSelectedKey={String(getSettingsValue('height'))}
+                                    onSelectionChange={(key) => { modifySettings('height', key === 'auto' ? key : Number(key)) }}
+                                >
+                                    <Select.Trigger className={"swiper-style"}>
+                                        <Select.Value placeholder={t('Settings.selectVideoResolution')} />
+                                        <Select.Indicator />
+                                    </Select.Trigger>
+                                    <Select.Popover>
+                                        <ListBox items={presets.resolutions}>
+                                            {(item) => <ListBoxItem id={String(item.value)}>{item.title}</ListBoxItem>}
+                                        </ListBox>
+                                    </Select.Popover>
+                                </Select>
+                            </div>
+
+                            <div className='flex flex-col gap-2'>
+                                <p className='text-sm opacity-75'>{t('Settings.preferredVideoCodec')}</p>
+                                <Select
+                                    fullWidth
+                                    isDisabled={isProcessingDisabled}
+                                    defaultSelectedKey={getSettingsValue('preferredCodec')}
+                                    onSelectionChange={handleVideoCodecChange}
+                                >
+                                    <Select.Trigger className={"swiper-style"}>
+                                        <Select.Value placeholder={t('Settings.selectVideoCodec')} />
+                                        <Select.Indicator />
+                                    </Select.Trigger>
+                                    <Select.Popover>
+                                        <ListBox items={presets.videoCodecs}>
+                                            {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
+                                        </ListBox>
+                                    </Select.Popover>
+                                </Select>
+                            </div>
+
+                            <div className='flex flex-col gap-2'>
+                                <p className='text-sm opacity-75'>{t('Settings.videoFileExtension')}</p>
+                                <Select
+                                    fullWidth
+                                    isDisabled={isProcessingDisabled}
+                                    selectedKey={videoExt}
+                                    onSelectionChange={(key) => { const ext = String(key); setVideoExt(ext); modifySettings('videoExtension', ext) }}
+                                >
+                                    <Select.Trigger className={"swiper-style"}>
+                                        <Select.Value placeholder={t('Settings.selectVideoExtension')} />
+                                        <Select.Indicator />
+                                    </Select.Trigger>
+                                    <Select.Popover>
+                                        <ListBox items={compatibleVideoExts}>
+                                            {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
+                                        </ListBox>
+                                    </Select.Popover>
+                                </Select>
+                            </div>
+
+                            <p className='text-sm opacity-75 mt-2'>{t('Common.audio')}</p>
+
+                            <div className='flex flex-col gap-2'>
+                                <p className='text-sm opacity-75'>{t('Settings.preferredAudioCodec')}</p>
+                                <Select
+                                    fullWidth
+                                    isDisabled={isProcessingDisabled}
+                                    defaultSelectedKey={getSettingsValue('audioCodec')}
+                                    onSelectionChange={handleAudioCodecChange}
+                                >
+                                    <Select.Trigger className={"swiper-style"}>
+                                        <Select.Value placeholder={t('Settings.selectAudioCodec')} />
+                                        <Select.Indicator />
+                                    </Select.Trigger>
+                                    <Select.Popover>
+                                        <ListBox items={presets.audioCodecs}>
+                                            {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
+                                        </ListBox>
+                                    </Select.Popover>
+                                </Select>
+                            </div>
+
+                            <div className='flex flex-col gap-2'>
+                                <p className='text-sm opacity-75'>{t('Settings.audioFileExtension')}</p>
+                                <Select
+                                    fullWidth
+                                    isDisabled={isProcessingDisabled}
+                                    selectedKey={audioExt}
+                                    onSelectionChange={(key) => { const ext = String(key); setAudioExt(ext); modifySettings('audioExtension', ext) }}
+                                >
+                                    <Select.Trigger className={"swiper-style"}>
+                                        <Select.Value placeholder={t('Settings.selectAudioExtension')} />
+                                        <Select.Indicator />
+                                    </Select.Trigger>
+                                    <Select.Popover>
+                                        <ListBox items={compatibleAudioExts}>
+                                            {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
+                                        </ListBox>
+                                    </Select.Popover>
+                                </Select>
+                            </div>
+
+                            <div className='flex flex-col gap-2'>
+                                <p className='text-sm opacity-75'>{t('Settings.audioChannel')}</p>
+                                <Switch isSelected={isVideoUnmuted} isDisabled={isProcessingDisabled} onChange={(v) => { setVideoUnmuted(v); modifySettings('videoUnmuted', v); }}>
+                                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                                    <Switch.Content>{t('Settings.downloadVideoWithAudio')}</Switch.Content>
+                                </Switch>
+                            </div>
+                        </div>
+                    </TabPanel>
+                    <TabPanel id="advanced">
+                        <div className='flex gap-4 flex-col'>
+                            <p className='text-sm opacity-75'>{t('Settings.processingOptions')}</p>
+
+                            <Switch isSelected={isProcessingDisabled} onChange={(v) => { setProcessingDisabled(v); modifySettings('disablePostProcessing', v); }}>
+                                <Switch.Control><Switch.Thumb /></Switch.Control>
+                                <Switch.Content>{t('Settings.disablePostProcessing')}</Switch.Content>
+                            </Switch>
+
+                            <Switch isDisabled={isProcessingDisabled} isSelected={fallbackOnFailure} onChange={(v) => { setFallbackOnFailure(v); modifySettings('fallbackOnProcessingFailure', v); }}>
+                                <Switch.Control><Switch.Thumb /></Switch.Control>
+                                <Switch.Content>{t('Settings.fallbackOnFailure')}<br /><span className='text-xs opacity-50'>{t('Settings.fallbackOnFailureHelp')}</span></Switch.Content>
+                            </Switch>
+
+                            <Switch isDisabled={isProcessingDisabled} isSelected={creatorMode} onChange={(v) => { setCreatorMode(v); modifySettings('creatorMode', v); }}>
+                                <Switch.Control><Switch.Thumb /></Switch.Control>
+                                <Switch.Content>{t('Settings.creatorMode')}<br /><span className='text-xs opacity-50'>{t('Settings.creatorModeHelp')}</span></Switch.Content>
+                            </Switch>
+
+                            <p className='text-sm opacity-75 mt-2'>{t('Settings.ytDlpOptions')}</p>
+
+                            <div className='flex flex-col gap-2'>
+                                <p className='text-sm opacity-75'>{t('Settings.rateLimit')}</p>
+                                <InputGroup fullWidth>
+                                    <InputGroup.Input
+                                        className='swiper-style'
+                                        aria-label={t('Settings.rateLimitAria')}
+                                        placeholder={t('Settings.rateLimitPlaceholder')}
+                                        value={rateLimit}
+                                        onChange={(e) => { setRateLimit(e.target.value); modifySettings('rateLimit', e.target.value) }}
+                                    />
+                                </InputGroup>
+                            </div>
+
+                            <div className='flex flex-col gap-2'>
+                                <p className='text-sm opacity-75'>{t('Settings.extraArgs')}</p>
+                                <InputGroup fullWidth>
+                                    <InputGroup.Input
+                                        className='swiper-style'
+                                        aria-label={t('Settings.extraArgsAria')}
+                                        placeholder={t('Settings.extraArgsPlaceholder')}
+                                        value={extraArgs}
+                                        onChange={(e) => { setExtraArgs(e.target.value); modifySettings('extraArgs', e.target.value) }}
+                                    />
+                                </InputGroup>
+                                <Description>{t('Settings.extraArgsDescription')}</Description>
+                            </div>
                         </div>
                     </TabPanel>
                 </Tabs>

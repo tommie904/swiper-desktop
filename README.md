@@ -1,26 +1,37 @@
 # Swiper
 
-A cross-platform desktop app that downloads media from a URL using `yt-dlp`, with optional re-encoding via `ffmpeg` before saving to disk.
+A free, open-source desktop app for downloading video and audio from the web, built on [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [ffmpeg](https://ffmpeg.org).
 
-Built with a Next.js UI and an Express backend, packaged together inside Electron.
+yt-dlp is great but lives in a terminal. Swiper puts it behind a simple UI: paste a link, pick video or audio, and get a file in the format you want. Everything runs locally on your machine, with no accounts and no telemetry.
 
 ## Features
 
-- Download video or audio from a URL, with resolution, codec, and container selection
-- Optional re-encoding via ffmpeg: video/audio codec, container, mute video, subtitles, chapters, SponsorBlock segment removal
-- Playlist downloads are bundled into a zip instead of re-encoding each file individually
-- Local download history, with a private mode that skips history entirely
-- Reveal-in-folder, native completion notifications, custom download directory picker
-- Local stats: total downloaded, disk usage, activity by day/hour
-- Localized UI via `next-intl` (English included)
+### Downloading
+- Paste one URL or many; multiple URLs download as a batch, with a prompt when duplicates are found
+- Video or audio, with preferred resolution, codec, container and audio channel
+- Live progress with the yt-dlp command output log
+- Subtitles, embedded chapters and metadata, and SponsorBlock segment removal
+- Rate limiting and extra yt-dlp arguments (flags that run commands, read config files or load cookies are rejected)
+- Custom download directory, and a notification when a download finishes
 
-## Tech stack
+### Processing
+- Optional re-encoding through ffmpeg, with an "Auto" mode that skips re-encoding when it isn't needed
+- Creator mode: near-lossless output meant for re-editing rather than viewing
+- Falls back to the original file if conversion fails
+- Post-processing can be turned off entirely for faster downloads
 
-**Frontend** (`swiper-frontend/`): Next.js 16 (App Router, static export) + React 19, next-intl.
+### History and privacy
+- Local download history, filterable by batch, with show in folder, copy URL and delete (entry only, or entry and file)
+- Private mode: no download or input history is kept
+- Stats: total downloaded, what's on disk, average size and the last 7 days
+- File name formats: Normal, Nerdy, Pretty and Shortened
 
-**Backend** (`swiper-backend/`): Express + Zod, better-sqlite3 for local job/status storage, a small in-process job queue, `yt-dlp` (bundled binary) for extraction, `fluent-ffmpeg` for transcoding, pino for logging.
+## Requirements
 
-**Desktop**: Electron hosts both the static frontend and the Express API in one process; electron-builder packages installers for Windows (NSIS + portable), macOS (DMG), and Linux (AppImage).
+- Windows, macOS or Linux
+- Node.js 20+ and npm (to build from source)
+
+yt-dlp binaries for all three platforms are committed under `swiper-backend/lib/yt-dlp/`, and ffmpeg/ffprobe come from `ffmpeg-static`/`ffprobe-static`, so there's nothing else to download.
 
 ## Project structure
 
@@ -28,79 +39,75 @@ Built with a Next.js UI and an Express backend, packaged together inside Electro
 swiper-desktop/
 ├─ swiper-frontend/   Next.js UI, statically exported for Electron to serve
 ├─ swiper-backend/    Express API, Electron main process, yt-dlp/ffmpeg pipeline
-└─ .github/workflows/ CI: builds installers for all 3 platforms on version tags
+└─ .github/workflows/ CI: builds installers for all 3 platforms
 ```
 
-The two folders are independent npm projects, there's no root `package.json`. Install and run commands are per-folder.
+The two folders are independent npm projects with no root `package.json`, so install and run commands are per-folder.
 
-## Prerequisites
-
-- Node.js 20+ and npm
-- Windows, macOS, or Linux (the required `yt-dlp` binary for all three is already committed under `swiper-backend/lib/yt-dlp/`, and ffmpeg/ffprobe are pulled in automatically via `ffmpeg-static`/`ffprobe-static`, no manual binary downloads needed)
-
-## Setup
+## Building
 
 ```bash
 git clone https://github.com/tommie904/swiper-desktop.git
-cd swiper-desktop
-
-cd swiper-frontend
+cd swiper-desktop/swiper-frontend
 npm install
-
 cd ../swiper-backend
 npm install
 ```
 
-`npm install` in `swiper-backend` also runs a `postinstall` step that rebuilds `better-sqlite3` against Electron's Node ABI (via `@electron/rebuild`). This is required for the native SQLite binding to load inside Electron, and happens automatically.
+`npm install` in `swiper-backend` also rebuilds `better-sqlite3` against Electron's Node ABI (via `@electron/rebuild`) so the native SQLite binding loads inside Electron.
 
-No `.env` file is required. The only environment variable read is `PORT` (defaults to `2900`); everything else is user-configurable from the app's Settings page and stored locally.
+No `.env` file is needed. The only environment variable read is `PORT` (default `2900`); everything else is set from the app's Settings page and stored locally. The API only listens on `127.0.0.1`.
 
-## Running (development)
+### Running
 
-Electron doesn't run against the Next.js dev server. It loads the frontend's **static export**, so that has to be built first:
+Electron loads the frontend's static export, not the Next.js dev server, so build it first:
 
 ```bash
 cd swiper-frontend
-npm run build       # outputs swiper-frontend/out
-
+npm run build        # outputs swiper-frontend/out
 cd ../swiper-backend
-npm run electron     # starts the Express server + opens the Electron window
+npm run electron     # starts the Express server and opens the window
 ```
 
-There's no hot reload for the packaged flow. After frontend changes, re-run `npm run build` in `swiper-frontend`, then restart `npm run electron`.
+There's no hot reload here. After frontend changes, re-run `npm run build` and restart `npm run electron`.
 
-For fast, backend-independent UI iteration you can instead run:
+For quick layout and styling work, `npm run dev` in `swiper-frontend` starts the Next dev server at http://localhost:3000. API calls won't resolve there since there's no proxy to the backend.
 
-```bash
-cd swiper-frontend
-npm run dev          # Next dev server at http://localhost:3000
-```
-
-This gives instant refresh for layout/styling work, but API calls (`/api/v1/...`) won't resolve since there's no dev proxy to the backend. Use the Electron flow above to exercise anything that talks to the server (downloads, settings that hit the backend, native OS features like `electronAPI`).
-
-## Building (distributable installers)
+### Installers
 
 From `swiper-backend`, after `npm install` in both folders:
 
 ```bash
-npm run dist:win     # NSIS installer + portable .exe (Windows)
-npm run dist:mac     # .dmg (macOS)
-npm run dist:linux   # .AppImage (Linux)
-npm run dist         # build for whatever platform you're currently on
+npm run dist:win     # NSIS installer, portable .exe and .zip
+npm run dist:mac     # .dmg and .zip
+npm run dist:linux   # .AppImage
+npm run dist         # whatever platform you're on
 ```
 
-Each of these builds the frontend first, then runs `electron-builder`. Output lands in `swiper-backend/dist/`.
+Each builds the frontend first, then runs `electron-builder`. Output goes to `swiper-backend/dist/`.
 
-CI (`.github/workflows/build.yml`) runs the same three builds on GitHub Actions whenever a `v*` tag is pushed, and attaches the resulting installers to a draft GitHub Release.
+macOS builds are not signed or notarized, so Gatekeeper will warn on first launch. Right-click the app and choose Open to get past it.
 
-## Legal
+## Releasing
 
-Swiper is a general-purpose media downloader. It doesn't target or circumvent protections on any specific platform. You're responsible for complying with the copyright law and terms of service of whatever site you download from. Only use it on content you have the right to download.
+Pushing a `v*` tag runs `.github/workflows/build.yml`, which builds on Windows, macOS and Linux and attaches the installers to a draft GitHub Release. Bump `version` in both `package.json` files before tagging; the UI reads its version from the frontend one.
 
 ## Contributing
 
-Issues and pull requests are welcome. See the templates under `.github/` for what to include. This is currently a solo-maintained project, so response times may vary.
+Issues and pull requests are welcome. Please run `npm run lint` in `swiper-frontend` before opening a PR, and use the issue templates for bug reports and feature requests.
+
+## Legal
+
+Swiper is a tool. You're responsible for what you download with it and for following the terms of the sites you use it on and the copyright laws where you live.
+
+## Third-party software
+
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense)
+- [FFmpeg](https://ffmpeg.org) via [ffmpeg-static](https://github.com/eugeneware/ffmpeg-static) (GPL builds)
+- [Electron](https://www.electronjs.org), [Next.js](https://nextjs.org), [HeroUI](https://heroui.com)
 
 ## License
 
-GPL-3.0, see [LICENSE](LICENSE).
+Copyright (C) 2026 uzo
+
+GPL-3.0-or-later, see [LICENSE](LICENSE).
