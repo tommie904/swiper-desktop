@@ -14,7 +14,7 @@ jobs:
   analyze:
     # code scanning is only free on public repos
     if: ${{ !github.event.repository.private }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       security-events: write
     steps:

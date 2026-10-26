@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   prepare:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
@@ -42,11 +42,11 @@ jobs:
         include:
           - os: windows-latest
             flags: --win --x64
-          - os: macos-latest
+          - os: macos-15
             flags: --mac --arm64
           - os: macos-15-intel
             flags: --mac --x64
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             flags: --linux --x64
     runs-on: ${{ matrix.os }}
     steps:
@@ -87,7 +87,7 @@ jobs:
 
   checksums:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
