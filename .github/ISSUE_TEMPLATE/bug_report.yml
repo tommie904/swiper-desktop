@@ -58,4 +58,6 @@ body:
         - Windows: `%APPDATA%\swiper-backend\logs\main.log`
         - macOS: `~/Library/Logs/swiper-backend/main.log`
         - Linux: `~/.config/swiper-backend/logs/main.log`
+
+        This is public. Remove any personal file paths or private URLs before posting.
       render: text
