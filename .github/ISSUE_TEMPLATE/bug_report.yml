@@ -1,0 +1,61 @@
+name: Bug report
+description: Something isn't working as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If a site suddenly stopped working, first try **Settings → Advanced → Check for update** (yt-dlp), sites change often.
+        Security problems go through [private reporting](../security/advisories/new), not here.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Example URL
+      description: A public link that reproduces it, if the problem is with a download.
+  - type: dropdown
+    id: os
+    attributes:
+      label: OS
+      options:
+        - Windows
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Linux (AppImage)
+        - Linux (.deb)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: OS version
+      placeholder: e.g. Windows 11 24H2, macOS 15.5, Ubuntu 24.04
+  - type: input
+    id: app-version
+    attributes:
+      label: Swiper version
+      description: Bottom right of the window.
+    validations:
+      required: true
+  - type: input
+    id: ytdlp-version
+    attributes:
+      label: yt-dlp version
+      description: Settings → Advanced.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log
+      description: |
+        Relevant lines from `main.log`:
+        - Windows: `%APPDATA%\swiper-backend\logs\main.log`
+        - macOS: `~/Library/Logs/swiper-backend/main.log`
+        - Linux: `~/.config/swiper-backend/logs/main.log`
+      render: text

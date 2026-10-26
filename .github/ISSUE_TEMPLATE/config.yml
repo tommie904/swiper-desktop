@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/tommie904/swiper-desktop/security/advisories/new
+    about: Please report security issues privately, not as a public issue.
+  - name: Problems with a specific site
+    url: https://github.com/yt-dlp/yt-dlp/issues
+    about: If a site is broken in yt-dlp itself (after updating it in Settings), it needs fixing upstream.
