@@ -8,20 +8,29 @@ function getStorageDir(customDir) {
     return customDir || path.join(config.getDownloadsDir(), 'swiper-downloads')
 }
 
-// moves a finished download out of the yt-dlp/ffmpeg scratch folder into permanent storage
-async function persistDownload(tokenId, localPath, filename, customDir) {
+// cross-drive, or win antivirus/indexer holding the file
+const COPY_INSTEAD_CODES = new Set(['EXDEV', 'EPERM', 'EBUSY'])
+
+async function moveFile(from, to) {
+    try {
+        await fsp.rename(from, to)
+    } catch (ex) {
+        if (!COPY_INSTEAD_CODES.has(ex.code)) throw ex
+        await fsp.copyFile(from, to)
+        await fsp.rm(from, { force: true })
+    }
+}
+
+// scratch -> permanent storage, sidecars too
+async function persistDownload(tokenId, localPath, filename, customDir, sidecarPaths = []) {
     const destDir = path.join(getStorageDir(customDir), tokenId)
     await fsp.mkdir(destDir, { recursive: true })
     // basename so a title with path separators can't escape destDir
     const destPath = path.join(destDir, path.basename(filename))
+    await moveFile(localPath, destPath)
 
-    try {
-        await fsp.rename(localPath, destPath)
-    } catch (ex) {
-        // rename fails across drives, so copy + delete instead
-        if (ex.code !== 'EXDEV') throw ex
-        await fsp.copyFile(localPath, destPath)
-        await fsp.unlink(localPath)
+    for (const sidecar of sidecarPaths) {
+        await moveFile(sidecar, path.join(destDir, path.basename(sidecar)))
     }
 
     return destPath

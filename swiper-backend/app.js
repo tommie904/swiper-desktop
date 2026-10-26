@@ -1,13 +1,10 @@
-// Environment variables (must be first so all modules see the values)
-require('dotenv').config()
-
 // Libraries
 const { startCleanupSchedule, stopCleanupSchedule } = require('./cleanup');
 const config = require('./config');
 const path = require('node:path');
 const express = require('express');
-const bodyParser = require('body-parser');
-const logger = require('pino')();
+const { clearScratch } = require('./utils/yt-dlp');
+const logger = require('./utils/logger');
 
 // Where the built frontend lives, different path once packaged
 const FRONTEND_DIR = config.isPackaged
@@ -54,20 +51,23 @@ function createApp() {
     })
 
     // JSON only; form-encoded bodies would let any website post here as a simple request
-    app.use(bodyParser.json({ type: 'application/json' }))
+    app.use(express.json({ type: 'application/json' }))
 
     // Define routes
     app.use('/api/v1', require('./api/v1/processing/get-stats'));
     app.use('/api/v1', require('./api/v1/processing/get-status'));
     app.use('/api/v1', require('./api/v1/processing/get-file'));
     app.use('/api/v1', require('./api/v1/processing/post-processing-request'));
+    app.use('/api/v1', require('./api/v1/tools/tools'));
 
     // serve the built frontend so electron loads one url. static assets first, then an
     // .html fallback per route (next emits a dir per page, so the file has to win)
     app.use(express.static(FRONTEND_DIR))
     app.get('*', (req, res, next) => {
         const routePath = req.path === '/' ? 'index' : req.path.replace(/^\/|\/$/g, '')
-        res.sendFile(path.join(FRONTEND_DIR, `${routePath}.html`), (err) => {
+        const filePath = path.join(FRONTEND_DIR, `${routePath}.html`)
+        if (!filePath.startsWith(FRONTEND_DIR + path.sep)) return next()
+        res.sendFile(filePath, (err) => {
             if (err) next()
         })
     })
@@ -78,19 +78,21 @@ function createApp() {
 let server = null
 
 // Starts the server, just returns it if it's already running
-async function startServer(port = 2900) {
+async function startServer(port = config.PORT) {
     if (server) return server
 
     const app = createApp()
-    startCleanupSchedule()
+    await clearScratch()
 
     return new Promise((resolve, reject) => {
         // Loopback only, so the API isn't reachable from the LAN
-        server = app.listen(port, '127.0.0.1', () => {
+        const listening = app.listen(port, '127.0.0.1', () => {
+            server = listening
+            startCleanupSchedule()
             logger.info(`swiper-backend started on port ${port}`)
             resolve(server)
         })
-        server.on('error', reject)
+        listening.on('error', reject)
     })
 }
 
@@ -103,6 +105,8 @@ function stopServer() {
             server = null
             resolve()
         })
+        // close() waits for keep-alive connections (the window holds some) to end on their own
+        server.closeAllConnections()
     })
 }
 

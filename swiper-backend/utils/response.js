@@ -2,7 +2,7 @@
 const httpStatusCodes = require('http-status-codes')
 
 // Libraries
-const logger = require('pino')();
+const logger = require('./logger');
 
 // Create a response object
 class ResponseObject {
@@ -16,7 +16,7 @@ class ResponseObject {
 
 // Format and return response
 const formatResponse = (resObject, responseCode=httpStatusCodes.StatusCodes.ACCEPTED, message, errors = []) => {
-    const response = new ResponseObject(responseCode, message, null, errors)
+    const response = new ResponseObject(responseCode, message, errors)
     try {
         if(resObject) {
             resObject.status(responseCode).json(response);
@@ -24,7 +24,7 @@ const formatResponse = (resObject, responseCode=httpStatusCodes.StatusCodes.ACCE
         else
             throw Error('No resObject was found')
     } catch(ex) {
-        resObject.status(httpStatusCodes.StatusCodes.INTERNAL_SERVER_ERROR).json(response);
+        resObject?.status(httpStatusCodes.StatusCodes.INTERNAL_SERVER_ERROR).json(response);
         logger.error(ex)
     }
 }
