@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload the unpacked builds as artifacts (kept 1 day)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: swiper-frontend/package-lock.json
+      - run: npm ci
+        working-directory: swiper-frontend
+      - run: npm run lint
+        working-directory: swiper-frontend
+      - run: npm run build
+        working-directory: swiper-frontend
+
+  # unpacked app per platform (no installers, no uploads), then launch it
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            flags: --win --x64
+          - os: macos-latest
+            flags: --mac --arm64
+          - os: macos-15-intel
+            flags: --mac --x64
+          - os: ubuntu-latest
+            flags: --linux --x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            swiper-frontend/package-lock.json
+            swiper-backend/package-lock.json
+      - run: npm ci
+        working-directory: swiper-frontend
+      - run: npm ci
+        working-directory: swiper-backend
+      - run: npm run build
+        working-directory: swiper-frontend
+      - name: Package
+        working-directory: swiper-backend
+        run: npx electron-builder ${{ matrix.flags }} --dir --publish never
+      - name: Smoke test
+        if: runner.os != 'Linux'
+        working-directory: swiper-backend
+        run: npm run smoke
+      - name: Smoke test
+        if: runner.os == 'Linux'
+        working-directory: swiper-backend
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+          xvfb-run -a npm run smoke
+      - name: Upload unpacked build
+        if: github.event_name == 'workflow_dispatch' && inputs.upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: swiper-${{ matrix.os }}
+          path: |
+            swiper-backend/dist/*-unpacked
+            swiper-backend/dist/mac*
+          retention-days: 1
+          compression-level: 0
