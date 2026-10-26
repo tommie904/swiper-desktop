@@ -5,6 +5,8 @@ import SwiperCard from '../../../components/swiper-card/SwiperCard';
 import { confirmDialog } from '../../../components/confirm-dialog/ConfirmDialog';
 import { getSettingsValue, modifySettings, clearHistory } from '../../../utils/options-handler';
 import { getCompatibleVideoExtensions, getCompatibleAudioExtensions } from '../../../utils/codec-compat';
+import { titleFormatPreview } from '../../../utils/title-format-preview';
+import YtDlpUpdater from '../../../components/ytdlp-updater/YtDlpUpdater';
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import useLocaleStore from '../../../stores/localeStore';
@@ -218,7 +220,14 @@ const SettingsPage = () => {
                                         </Select.Trigger>
                                         <Select.Popover >
                                             <ListBox items={presets.titleFormats}>
-                                                {(item) => <ListBoxItem id={item.value}>{item.title}</ListBoxItem>}
+                                                {(item) => {
+                                                    const preview = titleFormatPreview(item.value, videoExt)
+                                                    return (
+                                                        <ListBoxItem id={item.value} textValue={`${item.title} (${preview})`}>
+                                                            {item.title} <span className='opacity-60'>({preview})</span>
+                                                        </ListBoxItem>
+                                                    )
+                                                }}
                                             </ListBox>
                                         </Select.Popover>
                                     </Select>
@@ -284,6 +293,18 @@ const SettingsPage = () => {
                                 }
                             </div>
                             <Description>{t('Settings.whereDownloadsSaved')}</Description>
+
+                            <div className='flex flex-col gap-2'>
+                                <p className='text-sm opacity-75'>{t('Settings.autoDeleteDays')}</p>
+                                <NumberField defaultValue={getSettingsValue('autoDeleteDays') ?? 0} minValue={0} maxValue={3650} onChange={(v) => { modifySettings('autoDeleteDays', Number(v) || 0) }}>
+                                    <NumberField.Group className={'swiper-style'}>
+                                        <NumberField.DecrementButton />
+                                        <NumberField.Input />
+                                        <NumberField.IncrementButton />
+                                    </NumberField.Group>
+                                </NumberField>
+                                <Description>{t('Settings.autoDeleteDaysHelp')}</Description>
+                            </div>
 
                             <p className='text-sm opacity-75 mt-2'>{t('Settings.downloadBehavior')}</p>
 
@@ -465,6 +486,8 @@ const SettingsPage = () => {
                             </Switch>
 
                             <p className='text-sm opacity-75 mt-2'>{t('Settings.ytDlpOptions')}</p>
+
+                            <YtDlpUpdater />
 
                             <div className='flex flex-col gap-2'>
                                 <p className='text-sm opacity-75'>{t('Settings.rateLimit')}</p>

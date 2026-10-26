@@ -20,6 +20,7 @@ const defaultSettings = {
     inputUrl: 'https://www.youtube.com/',
     maxHistoryLength: 12,
     downloadDirectory: '', // empty means use the default (Downloads/swiper-downloads)
+    autoDeleteDays: 0, // 0 = keep files forever
     showNotifications: true,
     downloadSubtitles: false,
     subtitleLanguage: 'en',

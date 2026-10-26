@@ -72,7 +72,7 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
             // a network error here is treated the same as a non-ok response
             let dlRequest = null
             try {
-                dlRequest = await fetch(data?.message?.downloadURL)
+                dlRequest = await fetch(data?.message?.downloadURL, { method: 'HEAD' })
             } catch {}
             if (!dlRequest?.ok || hasSentFinalLogs.current == true) {
                 if (data?.message?.downloadURL) {
