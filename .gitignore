@@ -13,3 +13,4 @@ swiper-backend/data
 .DS_Store
 swiper-backend/lib/yt-dlp/yt-dlp*
 !swiper-backend/lib/yt-dlp/release.json
+RELEASE_CHECKLIST.md

@@ -84,8 +84,6 @@ npm run dist:linux   # .AppImage and .deb
 
 Each architecture has to be built on a machine of that architecture, since ffmpeg/ffprobe come from npm packages that install the host's build. The build fails if a bundled binary is the wrong architecture.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the dev loop, project layout and release process.
-
 ## Project structure
 
 ```
@@ -94,10 +92,6 @@ swiper-desktop/
 ├─ swiper-backend/    Express API, Electron main process, yt-dlp/ffmpeg pipeline
 └─ .github/workflows/ CI (lint, package + smoke test on 4 platforms), releases, CodeQL
 ```
-
-## Contributing
-
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security issue, please follow [SECURITY.md](SECURITY.md) rather than opening a public issue.
 
 ## Legal
 
