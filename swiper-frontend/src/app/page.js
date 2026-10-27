@@ -249,12 +249,18 @@ const DownloaderPageContent = () => {
                     modifySettings('audioOnly', s === 'dl-audio')
                 }}>
                     <Radio value='dl-vid'>
-                        <Radio.Control><Radio.Indicator /></Radio.Control>
-                        <Radio.Content>{tCommon('video')}<br /><span className='text-xs opacity-50'>{t('videoHelp')}</span></Radio.Content>
+                        <Radio.Content>
+                            <Radio.Control><Radio.Indicator /></Radio.Control>
+                            {tCommon('video')}
+                        </Radio.Content>
+                        <Description>{t('videoHelp')}</Description>
                     </Radio>
                     <Radio value='dl-audio'>
-                        <Radio.Control><Radio.Indicator /></Radio.Control>
-                        <Radio.Content>{tCommon('audio')}<br /><span className='text-xs opacity-50'>{t('audioHelp')}</span></Radio.Content>
+                        <Radio.Content>
+                            <Radio.Control><Radio.Indicator /></Radio.Control>
+                            {tCommon('audio')}
+                        </Radio.Content>
+                        <Description>{t('audioHelp')}</Description>
                     </Radio>
                 </RadioGroup>
 
@@ -264,8 +270,11 @@ const DownloaderPageContent = () => {
                 }
 
                 <Switch className='mt-4' isSelected={privateMode} onChange={(v) => { setPrivateMode(v); modifySettings('privateMode', v); }}>
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                    <Switch.Content>{t('privateMode')}<br /><span className='text-xs opacity-50'>{t('privateModeHelp')}</span></Switch.Content>
+                    <Switch.Content>
+                        <Switch.Control><Switch.Thumb /></Switch.Control>
+                        {t('privateMode')}
+                    </Switch.Content>
+                    <Description>{t('privateModeHelp')}</Description>
                 </Switch>
 
                 <Tooltip>

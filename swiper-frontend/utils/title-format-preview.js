@@ -1,9 +1,9 @@
-// yt-dlp --print filename output for https://youtu.be/ecHycJyHXbk with each template, minus extension
+// yt-dlp --print filename output for https://youtu.be/jNQXAC9IVRw with each template, minus extension
 const TITLE_FORMAT_EXAMPLES = {
-    normal: "wermi's trash palace - ripsquad - jun13rs",
-    nerdy: '[video] [20220308] [ecHycJyHXbk] [@tpalace] [2-12] ripsquad - jun13rs',
-    pretty: "[ecHycJyHXbk] wermi's trash palace - ripsquad - jun13rs",
-    shortened: 'ecHycJyHXbk',
+    normal: 'jawed - Me at the zoo',
+    nerdy: '[video] [20050424] [jNQXAC9IVRw] [@jawed] [19] Me at the zoo',
+    pretty: '[jNQXAC9IVRw] jawed - Me at the zoo',
+    shortened: 'jNQXAC9IVRw',
 }
 
 // auto = what yt-dlp delivered, webm for this video

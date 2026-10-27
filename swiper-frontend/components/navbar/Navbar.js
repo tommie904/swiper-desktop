@@ -1,6 +1,6 @@
 'use client'
 
-import { Tabs, TabList, Tab, Link, Tooltip } from "@heroui/react";
+import { Tabs, TabList, Tab, Link } from "@heroui/react";
 import './Navbar.css'
 import SwiperData from '../../src/app/programdata.json'
 import { useState } from "react";
@@ -18,27 +18,10 @@ const SwiperNavbar = () => {
                 <Link variant='outline' className={'no-underline swiper-style px-8 py-2 h-full'} href="/">{tCommon('appName')}</Link>
                 <Tabs className="swiper-style h-full px-4 flex items-center justify-center" aria-label={t('navTabsLabel')} variant="primary" selectedKey={selected} onSelectionChange={setSelected}>
                     <TabList aria-label={t('navTabListLabel')} className=" bg-transparent flex flex-row items-center justify-center">
-                        <Tab role="tab" aria-label={t('downloaderTabAria')} id={SwiperData.navEndpoints.downloader} href={SwiperData.navEndpoints.downloader}><Tooltip>
-                            <Tooltip.Trigger>{t('downloader')}</Tooltip.Trigger>
-                            <Tooltip.Content>{t('downloaderTooltip')}</Tooltip.Content>
-                            </Tooltip>
-                            </Tab>
-                        <Tab role="tab" aria-label={t('settingsTabAria')} id={SwiperData.navEndpoints.settings} href={SwiperData.navEndpoints.settings}>
-                            <Tooltip>
-                                <Tooltip.Trigger>{t('settings')}</Tooltip.Trigger>
-                                <Tooltip.Content>{t('settingsTooltip')}</Tooltip.Content>
-                                </Tooltip>
-                                </Tab>
-                        <Tab role="tab" aria-label={t('statsTabAria')} id={SwiperData.navEndpoints.serviceStatus} href={SwiperData.navEndpoints.serviceStatus}><Tooltip>
-                            <Tooltip.Trigger>{t('stats')}</Tooltip.Trigger>
-                            <Tooltip.Content>{t('statsTooltip')}</Tooltip.Content>
-                            </Tooltip>
-                            </Tab>
-                        <Tab role="tab" aria-label={t('aboutTabAria')} id={SwiperData.navEndpoints.about} href={SwiperData.navEndpoints.about}><Tooltip>
-                            <Tooltip.Trigger>{t('about')}</Tooltip.Trigger>
-                            <Tooltip.Content>{t('aboutTooltip')}</Tooltip.Content>
-                            </Tooltip>
-                            </Tab>
+                        <Tab role="tab" aria-label={t('downloaderTabAria')} id={SwiperData.navEndpoints.downloader} href={SwiperData.navEndpoints.downloader}>{t('downloader')}</Tab>
+                        <Tab role="tab" aria-label={t('settingsTabAria')} id={SwiperData.navEndpoints.settings} href={SwiperData.navEndpoints.settings}>{t('settings')}</Tab>
+                        <Tab role="tab" aria-label={t('statsTabAria')} id={SwiperData.navEndpoints.serviceStatus} href={SwiperData.navEndpoints.serviceStatus}>{t('stats')}</Tab>
+                        <Tab role="tab" aria-label={t('aboutTabAria')} id={SwiperData.navEndpoints.about} href={SwiperData.navEndpoints.about}>{t('about')}</Tab>
                     </TabList>
                 </Tabs>
             </div>

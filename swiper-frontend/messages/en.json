@@ -23,16 +23,12 @@
         "navTabListLabel": "swiper navigation tab list",
         "downloaderTabAria": "home page navigation tab",
         "downloader": "Downloader",
-        "downloaderTooltip": "Go to the downloader",
         "settingsTabAria": "settings page navigation tab",
         "settings": "Settings",
-        "settingsTooltip": "Manage your download settings",
         "statsTabAria": "stats page navigation tab",
         "stats": "Stats",
-        "statsTooltip": "See what you've downloaded",
         "aboutTabAria": "about page navigation tab",
-        "about": "About",
-        "aboutTooltip": "Learn about Swiper"
+        "about": "About"
     },
     "Downloader": {
         "metaDescription": "Fetch media from your designated website",

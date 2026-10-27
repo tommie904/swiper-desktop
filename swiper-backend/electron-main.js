@@ -90,15 +90,16 @@ function createWindow() {
         backgroundColor: '#000000',
         // mac/win get it from the bundle, linux needs it here
         ...(process.platform === 'linux' && { icon: path.join(__dirname, 'build', 'icon.png') }),
-        ...(process.platform !== 'darwin' && {
-            roundedCorners: false,
-            titleBarStyle: 'hidden',
-            titleBarOverlay: {
-                color: '#000000',
-                symbolColor: '#ffffff',
-                height: 40,
-            },
-        }),
+        // custom titlebar everywhere. overlay height also centers the mac traffic lights,
+        // color/symbolColor are win/linux only
+        titleBarStyle: 'hidden',
+        titleBarOverlay: {
+            color: '#000000',
+            symbolColor: '#ffffff',
+            height: 40,
+        },
+        // mac keeps native rounded corners
+        ...(process.platform !== 'darwin' && { roundedCorners: false }),
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
             contextIsolation: true,
