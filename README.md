@@ -19,8 +19,6 @@ Get the latest build from [Releases](https://github.com/tommie904/swiper-desktop
 | macOS, Intel | `swiper-<version>-mac-x64.dmg` |
 | Linux | the `.deb` (Debian/Ubuntu) or the `.AppImage` |
 
-Each release has a `SHA256SUMS.txt` for checking your download. Everything Swiper needs (yt-dlp, ffmpeg, ffprobe) is bundled.
-
 ## Features
 
 ### Downloading
