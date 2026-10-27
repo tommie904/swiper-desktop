@@ -197,13 +197,17 @@ const SettingsPage = () => {
                                 <p className='text-sm opacity-75'>{t('Settings.interfaceOptions')}</p>
 
                                 <Switch isSelected={hideHistoryPane} onChange={(v) => { setHideHistoryPane(v); modifySettings('hideHistoryPane', v); }}>
-                                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                                    <Switch.Content>{t('Settings.hideHistoryPane')}</Switch.Content>
+                                    <Switch.Content>
+                                        <Switch.Control><Switch.Thumb /></Switch.Control>
+                                        {t('Settings.hideHistoryPane')}
+                                    </Switch.Content>
                                 </Switch>
 
                                 <Switch isSelected={skipSplashScreen} onChange={(v) => { setSkipSplashScreen(v); modifySettings('skipSplashScreen', v); }}>
-                                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                                    <Switch.Content>{t('Settings.skipSplashScreen')}</Switch.Content>
+                                    <Switch.Content>
+                                        <Switch.Control><Switch.Thumb /></Switch.Control>
+                                        {t('Settings.skipSplashScreen')}
+                                    </Switch.Content>
                                 </Switch>
 
                                 <div className='flex flex-col gap-2'>
@@ -309,20 +313,26 @@ const SettingsPage = () => {
                             <p className='text-sm opacity-75 mt-2'>{t('Settings.downloadBehavior')}</p>
 
                             <Switch isSelected={autoDownload} onChange={(v) => { setAutoDownload(v); modifySettings('autoDownload', v); }}>
-                                <Switch.Control><Switch.Thumb /></Switch.Control>
-                                <Switch.Content>{t('Settings.autoDownload')}</Switch.Content>
+                                <Switch.Content>
+                                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                                    {t('Settings.autoDownload')}
+                                </Switch.Content>
                             </Switch>
 
                             <Switch isSelected={showNotifications} onChange={(v) => { setShowNotifications(v); modifySettings('showNotifications', v); }}>
-                                <Switch.Control><Switch.Thumb /></Switch.Control>
-                                <Switch.Content>{t('Settings.showNotificationOnFinish')}</Switch.Content>
+                                <Switch.Content>
+                                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                                    {t('Settings.showNotificationOnFinish')}
+                                </Switch.Content>
                             </Switch>
 
                             <p className='text-sm opacity-75 mt-2'>{t('Settings.mediaOptions')}</p>
 
                             <Switch isSelected={downloadSubtitles} onChange={(v) => { setDownloadSubtitles(v); modifySettings('downloadSubtitles', v); }}>
-                                <Switch.Control><Switch.Thumb /></Switch.Control>
-                                <Switch.Content>{t('Settings.downloadSubtitles')}</Switch.Content>
+                                <Switch.Content>
+                                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                                    {t('Settings.downloadSubtitles')}
+                                </Switch.Content>
                             </Switch>
                             {downloadSubtitles &&
                                 <InputGroup fullWidth>
@@ -336,18 +346,24 @@ const SettingsPage = () => {
                             }
 
                             <Switch isSelected={useMetadata} onChange={(v) => { setUseMetadata(v); modifySettings('embedMetadata', v); }}>
-                                <Switch.Control><Switch.Thumb /></Switch.Control>
-                                <Switch.Content>{t('Settings.embedMetadata')}</Switch.Content>
+                                <Switch.Content>
+                                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                                    {t('Settings.embedMetadata')}
+                                </Switch.Content>
                             </Switch>
 
                             <Switch isSelected={embedChapters} onChange={(v) => { setEmbedChapters(v); modifySettings('embedChapters', v); }}>
-                                <Switch.Control><Switch.Thumb /></Switch.Control>
-                                <Switch.Content>{t('Settings.embedChapters')}</Switch.Content>
+                                <Switch.Content>
+                                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                                    {t('Settings.embedChapters')}
+                                </Switch.Content>
                             </Switch>
 
                             <Switch isSelected={sponsorblockRemove} onChange={(v) => { setSponsorblockRemove(v); modifySettings('sponsorblockRemove', v); }}>
-                                <Switch.Control><Switch.Thumb /></Switch.Control>
-                                <Switch.Content>{t('Settings.removeSponsorSegments')}</Switch.Content>
+                                <Switch.Content>
+                                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                                    {t('Settings.removeSponsorSegments')}
+                                </Switch.Content>
                             </Switch>
                         </div>
                     </TabPanel>
@@ -460,8 +476,10 @@ const SettingsPage = () => {
                             <div className='flex flex-col gap-2'>
                                 <p className='text-sm opacity-75'>{t('Settings.audioChannel')}</p>
                                 <Switch isSelected={isVideoUnmuted} isDisabled={isProcessingDisabled} onChange={(v) => { setVideoUnmuted(v); modifySettings('videoUnmuted', v); }}>
-                                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                                    <Switch.Content>{t('Settings.downloadVideoWithAudio')}</Switch.Content>
+                                    <Switch.Content>
+                                        <Switch.Control><Switch.Thumb /></Switch.Control>
+                                        {t('Settings.downloadVideoWithAudio')}
+                                    </Switch.Content>
                                 </Switch>
                             </div>
                         </div>
@@ -471,18 +489,26 @@ const SettingsPage = () => {
                             <p className='text-sm opacity-75'>{t('Settings.processingOptions')}</p>
 
                             <Switch isSelected={isProcessingDisabled} onChange={(v) => { setProcessingDisabled(v); modifySettings('disablePostProcessing', v); }}>
-                                <Switch.Control><Switch.Thumb /></Switch.Control>
-                                <Switch.Content>{t('Settings.disablePostProcessing')}</Switch.Content>
+                                <Switch.Content>
+                                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                                    {t('Settings.disablePostProcessing')}
+                                </Switch.Content>
                             </Switch>
 
                             <Switch isDisabled={isProcessingDisabled} isSelected={fallbackOnFailure} onChange={(v) => { setFallbackOnFailure(v); modifySettings('fallbackOnProcessingFailure', v); }}>
-                                <Switch.Control><Switch.Thumb /></Switch.Control>
-                                <Switch.Content>{t('Settings.fallbackOnFailure')}<br /><span className='text-xs opacity-50'>{t('Settings.fallbackOnFailureHelp')}</span></Switch.Content>
+                                <Switch.Content>
+                                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                                    {t('Settings.fallbackOnFailure')}
+                                </Switch.Content>
+                                <Description>{t('Settings.fallbackOnFailureHelp')}</Description>
                             </Switch>
 
                             <Switch isDisabled={isProcessingDisabled} isSelected={creatorMode} onChange={(v) => { setCreatorMode(v); modifySettings('creatorMode', v); }}>
-                                <Switch.Control><Switch.Thumb /></Switch.Control>
-                                <Switch.Content>{t('Settings.creatorMode')}<br /><span className='text-xs opacity-50'>{t('Settings.creatorModeHelp')}</span></Switch.Content>
+                                <Switch.Content>
+                                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                                    {t('Settings.creatorMode')}
+                                </Switch.Content>
+                                <Description>{t('Settings.creatorModeHelp')}</Description>
                             </Switch>
 
                             <p className='text-sm opacity-75 mt-2'>{t('Settings.ytDlpOptions')}</p>
