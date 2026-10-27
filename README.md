@@ -24,26 +24,26 @@ Each release has a `SHA256SUMS.txt` for checking your download. Everything Swipe
 ## Features
 
 ### Downloading
-- Paste one URL or many. Multiple URLs download as a batch, and you're asked about duplicates
-- Video or audio, with preferred resolution, codec, container and audio channel
-- Live progress and the yt-dlp command output log
-- Subtitles (saved next to the video), embedded chapters and metadata, SponsorBlock segment removal
-- Rate limiting and extra yt-dlp arguments (flags that run commands, load code or config, or write outside the download folder are rejected)
-- Custom download folder, and a notification when a download finishes
-- Built-in yt-dlp updater (Settings → Advanced): sites change often, and an update usually fixes a broken one
+- Single and batch downloads
+- Video or audio, with resolution, codec, container and audio channel options
+- Live progress and yt-dlp output
+- Subtitles, chapters, metadata and SponsorBlock
+- Rate limiting and custom yt-dlp arguments
+- Custom download folder
+- Completion notifications
+- Built-in yt-dlp updater
 
 ### Processing
-- Optional re-encoding through FFmpeg, with an "Auto" mode that skips re-encoding when it isn't needed
-- Creator mode: near-lossless output meant for re-editing rather than viewing
+- Optional FFmpeg re-encoding
+- Creator mode
 - Falls back to the original file if conversion fails
-- Post-processing can be turned off entirely for faster downloads
 
 ### History and privacy
-- Local download history, filterable by batch, with show in folder, copy URL, and delete (entry only, or entry and file)
-- Files are kept until you delete them. Optional auto-delete after N days
-- Private mode: no download or input history is kept
-- Stats: total downloaded, what's on disk, average size and the last 7 days
-- File name formats, previewed in Settings: Normal, Nerdy, Pretty and Shortened
+- Local download history
+- Optional auto-delete
+- Private mode
+- Stats
+- File name formats
 
 ## Troubleshooting
 
