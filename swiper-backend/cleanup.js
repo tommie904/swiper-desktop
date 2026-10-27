@@ -1,7 +1,8 @@
-// Deletes downloads once they've expired, runs on a timer
+// deletes downloads past their auto delete date (opt in), runs on a timer
 const { db, findExpirable } = require('./db/sqlite')
 const { deleteStored } = require('./storage/local-storage')
 const config = require('./config')
+const logger = require('./utils/logger')
 
 async function sweepExpired() {
     const expirable = findExpirable()
@@ -17,9 +18,9 @@ let interval = null
 
 function startCleanupSchedule() {
     if (interval) return
-    sweepExpired().catch((err) => console.error('Initial cleanup sweep failed:', err))
+    sweepExpired().catch((err) => logger.error(err, 'initial cleanup sweep failed'))
     interval = setInterval(() => {
-        sweepExpired().catch((err) => console.error('Cleanup sweep failed:', err))
+        sweepExpired().catch((err) => logger.error(err, 'cleanup sweep failed'))
     }, config.CLEANUP_INTERVAL_MS)
     interval.unref?.()
 }

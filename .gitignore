@@ -11,3 +11,5 @@ swiper-frontend/out
 swiper-backend/dist
 swiper-backend/data
 .DS_Store
+swiper-backend/lib/yt-dlp/yt-dlp*
+!swiper-backend/lib/yt-dlp/release.json

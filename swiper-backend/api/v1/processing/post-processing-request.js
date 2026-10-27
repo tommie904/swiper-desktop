@@ -4,17 +4,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
 const { z } = require('zod');
-const logger = require('pino')();
+const logger = require('../../../utils/logger');
 
 const { formatResponse } = require('../../../utils/response');
 const { StatusCodes } = require('http-status-codes');
-const { dlpDownload, splitShellArgs, isDeniedFlag } = require('../../../utils/yt-dlp');
+const { dlpDownload, splitShellArgs, isDeniedFlag, cleanupScratch } = require('../../../utils/yt-dlp');
 const { ProcessingPhrases, ProcessingCodes } = require('../../../objects/status_definitions');
 const { TitleFormatMapping } = require('../../../objects/dlp_definitions');
 const { insertStatus, updateStatus, recordDownloadStats } = require('../../../db/sqlite');
 const { persistDownload } = require('../../../storage/local-storage');
 const { createQueue } = require('../../../queue/queue');
-const config = require('../../../config');
 
 const mediaProcessingQueue = createQueue()
 
@@ -55,6 +54,7 @@ const processSchema = z.object({
         privateMode: z.boolean().optional(),
         downloadDirectory: z.string().refine(isExistingDir, 'Download directory must be an existing folder').optional(),
         downloadSubtitles: z.boolean().optional(),
+        autoDeleteDays: z.number().int().min(0).max(3650).optional(),
         subtitleLanguage: blankOr(/^[A-Za-z0-9][A-Za-z0-9.*_-]*(,[A-Za-z0-9][A-Za-z0-9.*_-]*)*$/, 'Invalid subtitle language').optional(),
         embedChapters: z.boolean().optional(),
         sponsorblockRemove: z.boolean().optional(),
@@ -66,11 +66,12 @@ const processSchema = z.object({
 // Queue processing
 mediaProcessingQueue.process(async (job) => {
     const { tokenId, inputURL, options } = job.data
+    const signal = job.controller.signal
 
     updateStatus(tokenId, { status: ProcessingPhrases.PROCESSING, statusCode: ProcessingCodes.PROCESSING })
 
     // dlpDownload pushes status/progress patches as it runs and throws on failure (see onFailed below)
-    const downloadResponse = await dlpDownload(tokenId, inputURL, null, options, (patch) => updateStatus(tokenId, patch))
+    const downloadResponse = await dlpDownload(tokenId, inputURL, null, options, (patch) => updateStatus(tokenId, patch), signal)
 
     // dlpDownload only returns falsy if tokenId/options are missing, which can't happen here. kept as a guard
     if (!downloadResponse?.localPath) {
@@ -78,10 +79,15 @@ mediaProcessingQueue.process(async (job) => {
         return
     }
 
-    const persistedPath = await persistDownload(tokenId, downloadResponse.localPath, downloadResponse.videoName, options.downloadDirectory)
+    const persistedPath = await persistDownload(tokenId, downloadResponse.localPath, downloadResponse.videoName, options.downloadDirectory, downloadResponse.sidecarPaths)
+    await cleanupScratch(tokenId)
 
-    const expDate = new Date()
-    expDate.setHours(expDate.getHours() + config.FILE_RETENTION_HOURS)
+    // kept forever unless auto delete is on
+    let expDate = null
+    if (options.autoDeleteDays > 0) {
+        expDate = new Date()
+        expDate.setDate(expDate.getDate() + options.autoDeleteDays)
+    }
 
     const status = downloadResponse?.fallback
         ? `Warning: couldn't convert to your requested format, kept the original instead (${downloadResponse.fallbackReason}).`

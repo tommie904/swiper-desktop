@@ -24,7 +24,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang={locale} className="dark tracking-wider ">
       <body className={`${fira_mono.className} `}>
-        <NextIntlClientProvider locale={locale} messages={messages}>
+        <NextIntlClientProvider locale={locale} messages={messages} timeZone="UTC">
           <SplashScreen/>
 
           {/* Global modal */}

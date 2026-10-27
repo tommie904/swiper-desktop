@@ -123,7 +123,17 @@
         "extraArgs": "Extra yt-dlp arguments",
         "extraArgsAria": "extra yt-dlp arguments",
         "extraArgsPlaceholder": "ex. --write-thumbnail --no-mtime",
-        "extraArgsDescription": "Passed straight through to yt-dlp. Flags that run commands, read config files, or load cookies (--exec, --config-location, --cookies, ...) are rejected."
+        "extraArgsDescription": "Passed straight through to yt-dlp. Flags that run commands, read config files, or load cookies (--exec, --config-location, --cookies, ...) are rejected.",
+        "autoDeleteDays": "Auto-delete downloads after (days)",
+        "autoDeleteDaysHelp": "0 keeps files until you delete them yourself",
+        "ytDlpVersion": "yt-dlp version",
+        "ytDlpVersionUnknown": "unknown",
+        "ytDlpCheckForUpdate": "Check for update",
+        "ytDlpChecking": "Checking...",
+        "ytDlpUpdateHelp": "If downloads from a site start failing, updating yt-dlp usually fixes it",
+        "ytDlpUpdated": "Updated to {version}",
+        "ytDlpUpToDate": "Already up to date",
+        "ytDlpUpdateFailed": "Update failed: {error}"
     },
     "History": {
         "deleteEntryTitle": "Delete this entry?",
@@ -140,7 +150,7 @@
         "downloadComplete": "Download complete",
         "clickToShowInFolder": "Click to show in folder",
         "deletedWithDate": "This download was deleted on {date}; you'll need to send a new request.",
-        "deletedNoDate": "This download has already been deleted; you'll need to send a new request.",
+        "deletedNoDate": "This file isn't there anymore (deleted or moved); you'll need to send a new request.",
         "statusFetchedMedia": "Fetched media",
         "statusDownloadingMedia": "Downloading media",
         "statusConvertingMedia": "Converting media",

@@ -56,6 +56,12 @@ if (!existingColumns.includes('fallback')) {
     db.exec(`ALTER TABLE status ADD COLUMN fallback INTEGER DEFAULT 0`)
 }
 
+// v0.2.0: auto delete is opt in now, clear the old 24h deadlines
+if (db.pragma('user_version', { simple: true }) < 1) {
+    db.exec(`UPDATE status SET expirationDate = NULL WHERE expired = 0 AND statusCode = 'COMPLETED'`)
+    db.pragma('user_version = 1')
+}
+
 db.prepare(`
     INSERT OR IGNORE INTO stats (id, updatedAt) VALUES (1, ?)
 `).run(new Date().toISOString())

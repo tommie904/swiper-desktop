@@ -6,7 +6,9 @@ export const STATIC_SWIPER_ENDPOINTS = {
     processRequest: API_BASEURL + 'processing/process',
     processStatus: API_BASEURL + 'processing/status/',
     processFile: API_BASEURL + 'processing/file/',
-    statsRequest: API_BASEURL + 'stats/'
+    statsRequest: API_BASEURL + 'stats/',
+    toolVersions: API_BASEURL + 'tools/versions',
+    updateYtDlp: API_BASEURL + 'tools/yt-dlp/update',
 }
 
 export const resolveProcessStatusRequest = (tokenId) => {
