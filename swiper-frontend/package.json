@@ -23,31 +23,31 @@
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
-    "@heroui/react": "^3.2.6",
+    "@heroui/react": "^3.2.7",
     "@heroui/styles": "^3.2.6",
     "@mesh-gradient/react": "^1.5.0",
     "change-case": "^5.4.4",
     "dayjs": "^1.11.23",
-    "filesize": "^11.0.26",
+    "filesize": "^11.0.30",
     "http-status-codes": "^2.3.0",
-    "motion": "^14.1.0",
-    "next": "^16.4.3",
+    "motion": "^14.10.1",
+    "next": "^16.4.5",
     "next-intl": "^4.14.9",
     "nuqs": "^2.10.2",
     "random-word-slugs": "^0.1.7",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "sqids": "^0.3.0",
     "swr": "^2.5.1",
-    "zustand": "^5.0.15"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "25.5.0",
-    "@types/react": "19.2.14",
+    "@types/react": "19.3.0",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^16.4.3",
-    "postcss": "^8.5.29",
+    "eslint-config-next": "^16.4.5",
+    "postcss": "^8.5.32",
     "tailwindcss": "^4.3.3"
   }
 }
