@@ -1,16 +1,36 @@
-.env
-*.secret
-.secrets/
-next-swc.win32-x64-msvc.node
+# dependencies and build output
+node_modules/
+swiper-frontend/.next/
+swiper-frontend/out/
+swiper-backend/dist/
 swiper-backend/.bin/
-swiper-backend/node_modules
-swiper-frontend/node_modules
-node_modules
-swiper-frontend/.next
-swiper-frontend/out
-swiper-backend/dist
-swiper-backend/data
-.DS_Store
+*.tsbuildinfo
+.eslintcache
+coverage/
+
+# yt-dlp binaries are fetched on install, only the pin is tracked
 swiper-backend/lib/yt-dlp/yt-dlp*
 !swiper-backend/lib/yt-dlp/release.json
+
+# local data, logs and secrets
+swiper-backend/data/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+logs/
+npm-debug.log*
+.env
+.env.*
+*.pem
+*.p12
+*.key
+
+# os and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
 RELEASE_CHECKLIST.md
