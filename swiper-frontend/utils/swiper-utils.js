@@ -10,20 +10,16 @@ export const generateJobId = () => sqids.encode([Date.now(), Math.floor(Math.ran
 export const generateBatchName = () => generateSlug(3, { format: 'title' })
 
 // for comparing URLs (duplicate checks), not for display or requests
-export const normalizeUrlForCompare = (url : string) => url.trim().toLowerCase()
+export const normalizeUrlForCompare = (url) => url.trim().toLowerCase()
 
 // null for empty or unparseable input, so callers can use it directly in render
-export const getDomainInformation = (url : string) => {
+export const getDomainInformation = (url) => {
     if (!url) return null
-    let hostname: string
     try {
-        hostname = new URL(url).hostname
+        const { hostname } = new URL(url)
+        return hostname ? { hostname } : null
     } catch {
         return null
-    }
-    return {
-        hostname: hostname || 'an unknown origin',
-        favicon: `https://icons.duckduckgo.com/ip3/${hostname}.ico`,
     }
 }
 
@@ -35,12 +31,12 @@ export const CliPrefixes = {
 }
 
 // kept out of the random pool so a batch color never reads as a status (red/yellow/green)
-const BANNED_HUE_RANGES: [number, number][] = [
+const BANNED_HUE_RANGES = [
     [345, 360], [0, 15],
     [35, 65],
     [100, 160],
 ]
-const isBannedHue = (hue: number) => BANNED_HUE_RANGES.some(([start, end]) => hue >= start && hue < end)
+const isBannedHue = (hue) => BANNED_HUE_RANGES.some(([start, end]) => hue >= start && hue < end)
 
 // Vivid HSL, clamped away from near-white/near-black so it's always readable
 export const randomBatchColor = () => {

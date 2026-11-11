@@ -160,7 +160,8 @@
     "About": {
         "metaDescription": "Learn more about swiper",
         "sourceCode": "Source code (Github)",
-        "version": "Version {version}"
+        "version": "Version {version}",
+        "thirdPartyNotices": "Third-party licenses"
     },
     "Stats": {
         "metaDescription": "See how much you've downloaded",
@@ -172,17 +173,5 @@
         "averageSize": "Average size",
         "last7Days": "Last 7 days",
         "downloadsCount": "{count, plural, one {# download} other {# downloads}}"
-    },
-    "FirstRun": {
-        "title": "Set up Swiper",
-        "subtitle": "Swiper needs a few permissions to work well. You can change these later in your system settings.",
-        "allow": "Allow",
-        "granted": "Allowed",
-        "denied": "Denied",
-        "continue": "Continue",
-        "permissions": {
-            "notificationsName": "Notifications",
-            "notificationsDescription": "Let Swiper tell you when a download finishes"
-        }
     }
 }

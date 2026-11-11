@@ -19,6 +19,7 @@ const AboutPage = () => {
             <SwiperCard className={'w-full'} title={tNav('about')} subtext={t('metaDescription')}>
                 <div className="flex flex-col gap-4">
                     <Link variant="ghost" href={SwiperData.githubUrl} target="_blank" rel="noopener noreferrer" className="swiper-style">{t('sourceCode')}</Link>
+                    <Link variant="ghost" href={`${SwiperData.githubUrl}/blob/main/THIRD_PARTY_NOTICES.md`} target="_blank" rel="noopener noreferrer" className="swiper-style">{t('thirdPartyNotices')}</Link>
                     <Separator></Separator>
                     <div className="flex flex-col gap-1">
                         <Label>{tCommon('madeBy')}</Label>

@@ -9,13 +9,17 @@ import { confirmDialog } from "../confirm-dialog/ConfirmDialog"
 
 const POLL_INTERVAL_MS = 5000
 const POLL_DEDUPE_MS = 4500
+const FINAL_CODES = new Set(['COMPLETED', 'FAILED', 'CANCELLED'])
+
+// finished entries stop polling, swr still revalidates on focus
+const pollInterval = (data) => FINAL_CODES.has(data?.message?.statusCode) || data?.message?.expired ? 0 : POLL_INTERVAL_MS
 
 const HistoryEntry = ({ tokenId, jobId, batchId, color, batchName, onDelete, onDeleteWithFile, onShowDetails }) => {
     const t = useTranslations('History')
     const tCommon = useTranslations('Common')
 
     // poll the status endpoint for this download; everything below is derived from the payload
-    const { data } = useSWR(resolveProcessStatusRequest(tokenId), FETCHER, { refreshInterval: POLL_INTERVAL_MS, dedupingInterval: POLL_DEDUPE_MS, refreshWhenHidden: true })
+    const { data } = useSWR(resolveProcessStatusRequest(tokenId), FETCHER, { refreshInterval: pollInterval, dedupingInterval: POLL_DEDUPE_MS, refreshWhenHidden: true })
     const entry = data?.message
     const filename = entry?.fileName ?? tokenId
     const filePath = entry?.localFilePath ?? null

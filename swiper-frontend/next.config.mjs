@@ -8,17 +8,8 @@ const nextConfig = {
     output: 'export',
     // single source of truth for the version shown in the ui (titlebar, footer, splash, about)
     env: { NEXT_PUBLIC_APP_VERSION: version },
-    images: {
-        unoptimized: true, // no server around to optimize images at runtime, so skip it
-        remotePatterns: [
-          {
-            protocol: 'https',
-            hostname: 'icons.duckduckgo.com',
-            port: '',
-            pathname: '/**',
-          },
-        ],
-      },
+    // no server around to optimize images at runtime
+    images: { unoptimized: true },
 };
 
 export default nextConfig;

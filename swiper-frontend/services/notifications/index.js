@@ -4,9 +4,7 @@ import { toast } from '@heroui/react'
 import { getSettingsValue } from '../../utils/options-handler'
 import { getPermissionState } from '../permissions'
 
-// two channels: notify.toast() is always-on in-app feedback; notify.event() is for
-// significant events (a finished download), prefers a native OS notification and falls
-// back to a toast. notify.event() is gated by the showNotifications setting, read fresh each call.
+// toast() is in-app feedback, event() prefers an os notification and respects showNotifications
 
 // is the native OS notification channel usable right now (env + granted permission)
 function canUseNativeNotifications() {
@@ -20,7 +18,7 @@ function showToast(message, opts) {
     try {
         toast(message, opts)
     } catch {
-        // provider not mounted yet (very early in boot) — nothing else to do
+        // provider not mounted yet this early in boot
     }
 }
 

@@ -4,9 +4,9 @@ import { Modal, Button, Separator, InputGroup, Radio, RadioGroup, Accordion, Des
 import { EllipsisVerticalIcon } from '@heroicons/react/24/solid';
 import SwiperCard from '../../components/swiper-card/SwiperCard';
 import { useState, useEffect, Suspense } from 'react';
-import Image from 'next/image';
 import { STATIC_SWIPER_ENDPOINTS, deleteRemoteFile } from './api-endpoints';
-import DLProgressPage from './dl-progress/page';
+import DlProgress from '../../components/dl-progress/DlProgress';
+import SiteIcon from '../../components/site-icon/SiteIcon';
 import { appendManyToHistory, getSettingsObject, getSettingsValue, modifySettings, removeFromHistory, normalizeHistoryEntry, setBatchColor, setBatchName } from '../../utils/options-handler';
 import SwiperData from './programdata.json'
 import { useQueryState } from 'nuqs'
@@ -50,10 +50,8 @@ const DownloaderPageContent = () => {
     // grows the box vertically the moment a newline exists, even before a second real URL is typed
     const hasMultipleLines = inputURL.includes('\n')
 
-    // favicon + hostname are derived straight from the typed url (duckduckgo icon service), no state needed
-    const domainInfo = !isBatch ? getDomainInformation(inputURL) : null
-    const faviconURL = domainInfo?.favicon ?? ''
-    const hostname = domainInfo?.hostname ?? ''
+    // hostname for the favicon, derived straight from the typed url
+    const hostname = (!isBatch && getDomainInformation(inputURL)?.hostname) || ''
 
     // one-time hydration of persisted state from localStorage after mount
     useEffect(() => {
@@ -210,7 +208,7 @@ const DownloaderPageContent = () => {
                         <Modal.Dialog className='transition-all p-0 w-188 swiper-style'>
                             <Modal.CloseTrigger slot="close" className='z-50 bg-transparent' />
                             <Modal.Body className='p-0 m-0'>
-                                <DLProgressPage tokenId={tokenIdParam} hostname={hostname} favicon={faviconURL} />
+                                <DlProgress tokenId={tokenIdParam} hostname={hostname} />
                             </Modal.Body>
                         </Modal.Dialog>
                     </Modal.Container>
@@ -221,9 +219,9 @@ const DownloaderPageContent = () => {
             <SwiperCard className={'w-full'} title={tNav('downloader')} subtext={t('metaDescription')}>
                 <div className='flex flex-col gap-1 bg-transparent' >
                     <InputGroup fullWidth className={"bg-transparent swiper-style overflow-x-hidden items-center!"}>
-                        {faviconURL.length > 0 &&
+                        {hostname &&
                             <InputGroup.Prefix className={`bg-transparent transition-opacity duration-300 items-center! pt-0! ${hasMultipleLines ? 'opacity-0' : 'opacity-100'}`}>
-                                <Image className='rounded-full bg-transparent' src={faviconURL} width={18} height={18} alt='' />
+                                <SiteIcon className='rounded-full bg-transparent' hostname={hostname} privateMode={privateMode} />
                             </InputGroup.Prefix>
                         }
                         <InputGroup.TextArea
