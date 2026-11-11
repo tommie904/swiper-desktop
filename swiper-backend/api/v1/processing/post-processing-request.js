@@ -12,10 +12,8 @@ const { dlpDownload, splitShellArgs, isDeniedFlag, cleanupScratch } = require('.
 const { ProcessingPhrases, ProcessingCodes } = require('../../../objects/status_definitions');
 const { TitleFormatMapping } = require('../../../objects/dlp_definitions');
 const { insertStatus, updateStatus, recordDownloadStats } = require('../../../db/sqlite');
-const { persistDownload } = require('../../../storage/local-storage');
-const { createQueue } = require('../../../queue/queue');
-
-const mediaProcessingQueue = createQueue()
+const { persistDownload, deleteStored } = require('../../../storage/local-storage');
+const { mediaQueue: mediaProcessingQueue } = require('../../../queue/media-queue');
 
 // these come from settings and are often empty. empty is fine, a set value has to match
 const blankOr = (re, message) => z.string().refine((s) => s === '' || re.test(s), { message })
@@ -82,6 +80,12 @@ mediaProcessingQueue.process(async (job) => {
     const persistedPath = await persistDownload(tokenId, downloadResponse.localPath, downloadResponse.videoName, options.downloadDirectory, downloadResponse.sidecarPaths)
     await cleanupScratch(tokenId)
 
+    // deleted while it was finishing up
+    if (signal.aborted) {
+        await deleteStored([persistedPath])
+        return
+    }
+
     // kept forever unless auto delete is on
     let expDate = null
     if (options.autoDeleteDays > 0) {
@@ -105,7 +109,7 @@ mediaProcessingQueue.process(async (job) => {
         fileSize: Number(downloadResponse?.fileInfo?.fileSize || 0),
         fileCodec: downloadResponse?.fileInfo?.fileCodec,
         fileType: downloadResponse?.fileInfo?.fileType,
-        fileName: downloadResponse?.videoName,
+        fileName: options.privateMode ? null : downloadResponse?.videoName,
         fileFormat: downloadResponse?.fileInfo?.fileFormat,
         localFilePath: persistedPath,
     })
@@ -120,8 +124,13 @@ mediaProcessingQueue.process(async (job) => {
 })
 
 mediaProcessingQueue.onFailed((job, err) => {
-    const { tokenId } = job.data
-    logger.error(err, `job ${tokenId} failed`)
+    const { tokenId, options } = job.data
+    if (err?.name === 'CancelledError') {
+        updateStatus(tokenId, { status: ProcessingPhrases.CANCELLED, statusCode: ProcessingCodes.CANCELLED, expired: true, expirationDate: new Date() })
+        return
+    }
+    // the message can hold stderr with the url or title
+    logger.error(options.privateMode ? { name: err?.name } : err, `job ${tokenId} failed`)
     const status = err?.message ? `${ProcessingPhrases.FAILED} (${err.message})` : ProcessingPhrases.FAILED
     updateStatus(tokenId, { status, statusCode: ProcessingCodes.FAILED, expired: true, expirationDate: new Date() })
 })
@@ -159,7 +168,7 @@ router.post('/processing/process', async (req, res) => {
         options.titleFormat = TitleFormatMapping[options.titleFormat] ?? options.titleFormat
 
         // Private mode: still need a status row to track progress, just don't remember the source URL in it
-        insertStatus({ tokenId, originalURL: options.privateMode ? null : inputURL, expired: false, downloadURL: null, status: ProcessingPhrases.QUEUED, statusCode: ProcessingCodes.QUEUED })
+        insertStatus({ tokenId, originalURL: options.privateMode ? null : inputURL, private: !!options.privateMode, expired: false, downloadURL: null, status: ProcessingPhrases.QUEUED, statusCode: ProcessingCodes.QUEUED })
 
         mediaProcessingQueue.add({ tokenId, inputURL, options })
 
@@ -174,3 +183,4 @@ router.post('/processing/process', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.processSchema = processSchema;

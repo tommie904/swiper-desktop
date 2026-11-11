@@ -1,16 +1,13 @@
-// puts the pinned yt-dlp (lib/yt-dlp/release.json) into lib/yt-dlp. runs on npm install,
-// binaries aren't in git anymore (each bump added ~95mb to history)
-//   node scripts/fetch-yt-dlp.js             this platform
-//   node scripts/fetch-yt-dlp.js --all       all 3
-//   node scripts/fetch-yt-dlp.js --pin <ver> bump release.json to another yt-dlp release, then fetch
+// fetches the pinned yt-dlp (lib/yt-dlp/release.json) on npm install, binaries aren't kept in git
+// usage: node scripts/fetch-yt-dlp.js [--all for every platform] [--pin <version> to bump release.json first]
 const fs = require('node:fs')
 const path = require('node:path')
 const { fetchChecksums, fetchAsset, sha256File } = require('../utils/yt-dlp-release')
-const { getYtDlpAssetName } = require('../utils/utils')
+const { YT_DLP_ASSETS, getYtDlpAssetName } = require('../utils/utils')
 
 const LIB_DIR = path.join(__dirname, '..', 'lib', 'yt-dlp')
 const RELEASE_FILE = path.join(LIB_DIR, 'release.json')
-const ALL_ASSETS = ['yt-dlp.exe', 'yt-dlp_macos', 'yt-dlp_linux']
+const ALL_ASSETS = Object.values(YT_DLP_ASSETS)
 
 async function pin(version) {
     const sums = await fetchChecksums(version)

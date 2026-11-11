@@ -8,7 +8,8 @@ const { StatusCodes } = require('http-status-codes')
 
 const { formatResponse } = require('../../../utils/response')
 const { getYtDlpBinary, getYtDlpAssetName, getUpdatedYtDlpBinary, getFfmpegBinaries } = require('../../../utils/utils')
-const { fetchChecksums, fetchAsset, sha256File } = require('../../../utils/yt-dlp-release')
+const { fetchLatestVersion, fetchChecksums, fetchAsset, sha256File } = require('../../../utils/yt-dlp-release')
+const { mediaQueue } = require('../../../queue/media-queue')
 const logger = require('../../../utils/logger')
 
 // first line of `<binary> <flag>`, null if it doesn't run
@@ -47,25 +48,26 @@ async function updateYtDlp() {
     const asset = getYtDlpAssetName()
     if (!asset) throw new Error(`yt-dlp has no build for ${process.platform}`)
 
-    const sums = await fetchChecksums('latest')
+    const version = await fetchLatestVersion()
+    const sums = await fetchChecksums(version)
     if (sums[asset] === sha256File(getYtDlpBinary())) {
         return { updated: false, version: await versionOf(getYtDlpBinary(), '--version') }
     }
 
     const dest = getUpdatedYtDlpBinary()
     const previous = fs.existsSync(dest) ? fs.readFileSync(dest) : null
-    await fetchAsset('latest', asset, dest, sums[asset])
+    await fetchAsset(version, asset, dest, sums[asset])
 
     // never leave a copy that doesn't run
-    const version = await versionOf(dest, '--version')
-    if (!version) {
+    const installed = await versionOf(dest, '--version')
+    if (!installed) {
         if (previous) fs.writeFileSync(dest, previous, { mode: 0o755 })
         else fs.rmSync(dest, { force: true })
         throw new Error('the downloaded yt-dlp failed to run, kept the previous version')
     }
 
-    logger.info(`yt-dlp updated to ${version}`)
-    return { updated: true, version }
+    logger.info(`yt-dlp updated to ${installed}`)
+    return { updated: true, version: installed }
 }
 
 const router = express.Router()
@@ -80,6 +82,8 @@ router.get('/tools/versions', async (req, res) => {
 })
 
 router.post('/tools/yt-dlp/update', async (req, res) => {
+    // windows can't replace a running exe, and a mid-download swap is risky everywhere
+    if (mediaQueue.busy) return formatResponse(res, StatusCodes.CONFLICT, 'Wait for downloads to finish before updating yt-dlp.')
     try {
         updateInFlight ??= updateYtDlp().finally(() => { updateInFlight = null })
         formatResponse(res, StatusCodes.OK, await updateInFlight)
