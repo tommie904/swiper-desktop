@@ -13,7 +13,7 @@ import useLocaleStore from '../../../stores/localeStore';
 
 const SettingsPage = () => {
     const t = useTranslations();
-    // Boolean states — initialised with defaults to match server render, then hydrated from localStorage
+    // defaults match the server render, hydrated from localStorage after mount
     const [useMetadata, setUseMetadata] = useState(true);
     const [isProcessingDisabled, setProcessingDisabled] = useState(false);
     const [fallbackOnFailure, setFallbackOnFailure] = useState(false);

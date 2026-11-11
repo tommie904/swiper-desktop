@@ -21,10 +21,10 @@ const PORT = Number(process.env.PORT) || 2900
 const QUEUE_CONCURRENCY = 1
 const CLEANUP_INTERVAL_MS = 60 * 60 * 1000 // hourly
 
-// Where the database and downloads live
+// where the database and downloads live. SWIPER_DATA_DIR is for plain node runs and tests
 function getUserDataDir() {
     if (isElectron) return electronApp.getPath('userData')
-    return path.join(__dirname, 'data')
+    return process.env.SWIPER_DATA_DIR || path.join(__dirname, 'data')
 }
 
 // Where finished downloads end up

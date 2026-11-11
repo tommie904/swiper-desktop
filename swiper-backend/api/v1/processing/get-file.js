@@ -4,6 +4,7 @@ const { StatusCodes, ReasonPhrases } = require('http-status-codes');
 const { formatResponse } = require('../../../utils/response');
 const { findStatus, updateStatus } = require('../../../db/sqlite');
 const { deleteStored } = require('../../../storage/local-storage');
+const { cancelJob } = require('../../../queue/media-queue');
 
 // Define express
 const router = express.Router();
@@ -32,8 +33,9 @@ router.delete('/processing/file/:tokenId', async (req, res) => {
             return formatResponse(res, StatusCodes.NOT_FOUND, ReasonPhrases.NOT_FOUND)
         }
 
-        await deleteStored([statusObject.localFilePath])
         updateStatus(tokenId, { expired: true, expirationDate: new Date() })
+        cancelJob(tokenId)
+        await deleteStored([statusObject.localFilePath])
 
         formatResponse(res, StatusCodes.OK, { tokenId })
     } catch (ex) {

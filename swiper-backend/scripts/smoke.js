@@ -5,14 +5,14 @@ const fs = require('node:fs')
 const path = require('node:path')
 const config = require('../config')
 
-const { build } = require('../package.json')
+const { build, productName } = require('../package.json')
 
 const DIST = path.join(__dirname, '..', build.directories.output)
 const TIMEOUT_MS = 120000
 
 // electron-builder's --dir output: <dist>/<platform>[-arch]-unpacked, or <dist>/mac[-arch]/<name>.app on mac
 function findExecutable() {
-    const name = build.productName
+    const name = productName
     const relative = {
         darwin: path.join(`${name}.app`, 'Contents', 'MacOS', name),
         win32: `${name}.exe`,

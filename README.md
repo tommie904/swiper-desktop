@@ -19,7 +19,7 @@ Get the latest build from [Releases](https://github.com/tommie904/swiper-desktop
 | macOS, Intel | `swiper-<version>-mac-x64.dmg` |
 | Linux | the `.deb` (Debian/Ubuntu) or the `.AppImage` |
 
-Each release has a `SHA256SUMS.txt` for checking your download. Everything Swiper needs (yt-dlp, ffmpeg, ffprobe) is bundled.
+Windows builds need Windows 10 or later.
 
 ## Features
 
@@ -45,11 +45,24 @@ Each release has a `SHA256SUMS.txt` for checking your download. Everything Swipe
 - Stats
 - File name formats
 
+## Privacy
+
+Swiper has no accounts, analytics or telemetry. Everything stays on your computer:
+- Settings and history are stored in the app's local storage.
+- Job status and stats are stored in a local SQLite database.
+- Downloads go to your Downloads folder, or the folder you pick.
+
+Swiper only goes online to download what you ask for, to load a site's own favicon, and to check GitHub when you update yt-dlp.
+
+**Private mode** doesn't record the URL, title or file name. It skips history and stats, and the file's location is forgotten the next time Swiper starts. The file itself stays where it was saved.
+
 ## Troubleshooting
 
-**macOS says the app "is damaged" or "can't be opened".** Builds are ad-hoc signed but not notarized (that needs a paid Apple account). Right-click the app and choose **Open**. If macOS still refuses, run `xattr -cr /Applications/Swiper.app`.
+**macOS says the app "is damaged" or "can't be opened".** Builds are ad-hoc signed but not notarized (that needs a paid Apple account). Try to open the app once, then go to **System Settings → Privacy & Security** and click **Open Anyway**. If macOS still refuses, run `xattr -cr /Applications/Swiper.app`.
 
 **Windows SmartScreen warns about an unknown publisher.** The build isn't code-signed. Click **More info → Run anyway**.
+
+**Antivirus flags yt-dlp.exe.** This is a common false positive with yt-dlp's Windows build, which is packaged with PyInstaller. You can check your download against the release's `SHA256SUMS.txt`.
 
 **The Linux AppImage won't start.** Ubuntu 24.04+ restricts the sandbox AppImages rely on, so use the `.deb` instead: it installs an AppArmor profile. AppImages also need `libfuse2` (`sudo apt install libfuse2t64`).
 
@@ -58,9 +71,11 @@ Each release has a `SHA256SUMS.txt` for checking your download. Everything Swipe
 **Port 2900 is in use.** Swiper runs a small local server on `127.0.0.1:2900`. Close whatever else is using that port, or start Swiper with `PORT` set to another one.
 
 **Logs.** These are worth attaching to bug reports:
-- Windows: `%APPDATA%\swiper-backend\logs\main.log`
-- macOS: `~/Library/Logs/swiper-backend/main.log`
-- Linux: `~/.config/swiper-backend/logs/main.log`
+- Windows: `%APPDATA%\Swiper\logs\main.log`
+- macOS: `~/Library/Logs/Swiper/main.log`
+- Linux: `~/.config/Swiper/logs/main.log`
+
+Swiper keeps URLs and command lines out of its error logs, but check them before posting publicly.
 
 ## Building from source
 
@@ -73,6 +88,8 @@ cd ../swiper-backend && npm install && npm run electron
 ```
 
 `npm install` in `swiper-backend` downloads the pinned, checksum-verified yt-dlp and rebuilds `better-sqlite3` for Electron. No `.env` is needed. The only environment variable read is `PORT` (default `2900`).
+
+Run the unit tests with `npm test` in either folder. The backend tests run under Electron's Node, since `better-sqlite3` is built for it.
 
 Installers (output in `swiper-backend/dist/`):
 
@@ -90,18 +107,20 @@ Each architecture has to be built on a machine of that architecture, since ffmpe
 swiper-desktop/
 ├─ swiper-frontend/   Next.js UI, statically exported for Electron to serve
 ├─ swiper-backend/    Express API, Electron main process, yt-dlp/ffmpeg pipeline
-└─ .github/workflows/ CI (lint, package + smoke test on 4 platforms), releases, CodeQL
+└─ .github/workflows/ CI (lint, tests, package + smoke test on 4 platforms), releases, CodeQL
 ```
 
 ## Legal
 
-Swiper is a tool. You're responsible for what you download with it, for following the terms of the sites you use it on, and for following the copyright laws where you live.
+Swiper is a tool. You're responsible for what you download with it, for following the terms of the sites you use it on, and for following the copyright laws where you live. Swiper doesn't bypass DRM, and isn't meant for downloading content you don't have the right to.
+
+## Contributing
+
+Swiper is maintained by one person in their spare time, so replies to issues and pull requests may be slow. Bug reports with logs are the most useful thing right now.
 
 ## Third-party software
 
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense)
-- [FFmpeg](https://ffmpeg.org), via [ffmpeg-static](https://github.com/eugeneware/ffmpeg-static) and [@ffprobe-installer/ffprobe](https://github.com/SavageCore/node-ffprobe-installer) (GPL builds)
-- [Electron](https://www.electronjs.org), [Next.js](https://nextjs.org), [HeroUI](https://heroui.com)
+Swiper bundles [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org) and ffprobe. It's built with [Electron](https://www.electronjs.org), [Next.js](https://nextjs.org) and [HeroUI](https://heroui.com). Licenses and source links are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which also ships inside the app.
 
 ## License
 

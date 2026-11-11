@@ -32,10 +32,12 @@ jobs:
         working-directory: swiper-frontend
       - run: npm run lint
         working-directory: swiper-frontend
+      - run: npm test
+        working-directory: swiper-frontend
       - run: npm run build
         working-directory: swiper-frontend
 
-  # unpacked app per platform (no installers, no uploads), then launch it
+  # unit tests, then the unpacked app per platform (no installers, no uploads), then launch it
   package:
     strategy:
       fail-fast: false
@@ -63,6 +65,9 @@ jobs:
         working-directory: swiper-frontend
       - run: npm ci
         working-directory: swiper-backend
+      - name: Unit tests
+        working-directory: swiper-backend
+        run: npm test
       - run: npm run build
         working-directory: swiper-frontend
       - name: Package

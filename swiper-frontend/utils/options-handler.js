@@ -31,7 +31,7 @@ const defaultSettings = {
     privateMode: false, // when on, don't add new downloads to history and hide the history pane
     hideHistoryPane: false, // always hide the history pane, regardless of privateMode
     skipSplashScreen: false,
-    language: 'en', // UI locale, drives next-intl — add more locale codes as they become available
+    language: 'en', // ui locale for next-intl
     batchColors: {}, // batchId -> color, for batch downloads submitted together
     batchNames: {}, // batchId -> generated name, shown in the batch filter list
 }
@@ -73,12 +73,7 @@ export async function modifySettings(key, value) {
     localStorage.setItem(settingsName, JSON.stringify(settings))
 }
 
-// Wrapper for adding to the history
-export async function appendToHistory(tokenId, batchId = null, jobId = tokenId, url = null) {
-    await appendManyToHistory([{ tokenId, batchId, jobId, url }])
-}
-
-// Adds several entries in one read-modify-write — a loop of single appends races on localStorage
+// adds several entries in one write, a loop of single appends races on localStorage
 export async function appendManyToHistory(entries) {
     try {
         let modified = getSettingsValue('downloadHistory')
