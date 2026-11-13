@@ -27,7 +27,7 @@
     "@heroicons/react": "^2.2.0",
     "@heroui/react": "^3.2.6",
     "@heroui/styles": "^3.2.6",
-    "@mesh-gradient/react": "^1.5.0",
+    "@mesh-gradient/react": "^2.0.2",
     "change-case": "^5.4.4",
     "dayjs": "^1.11.23",
     "filesize": "^11.0.26",
