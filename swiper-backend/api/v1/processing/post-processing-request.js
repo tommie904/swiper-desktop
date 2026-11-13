@@ -48,7 +48,6 @@ const processSchema = z.object({
         audioOnly: z.boolean().optional(),
         disablePostProcessing: z.boolean().optional(),
         fallbackOnProcessingFailure: z.boolean().optional(),
-        creatorMode: z.boolean().optional(),
         privateMode: z.boolean().optional(),
         downloadDirectory: z.string().refine(isExistingDir, 'Download directory must be an existing folder').optional(),
         downloadSubtitles: z.boolean().optional(),

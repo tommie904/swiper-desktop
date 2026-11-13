@@ -67,7 +67,8 @@ function createApp() {
 
     // serve the built frontend so electron loads one url. static assets first, then an
     // .html fallback per route (next emits a dir per page, so the file has to win)
-    app.use(express.static(FRONTEND_DIR))
+    // redirect off: /settings would otherwise 301 to /settings/ and break route matching
+    app.use(express.static(FRONTEND_DIR, { redirect: false }))
     app.get('*', (req, res, next) => {
         const routePath = req.path === '/' ? 'index' : req.path.replace(/^\/|\/$/g, '')
         const filePath = path.join(FRONTEND_DIR, `${routePath}.html`)

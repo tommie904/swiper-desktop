@@ -32,23 +32,6 @@ ensureExecutable(FFMPEG_LOCATION)
 ensureExecutable(FFPROBE_LOCATION)
 ensureExecutable(getYtDlpBinary())
 
-// Creator mode: near-lossless crf/preset per video codec, for footage headed to an editor rather than a viewer
-const CREATOR_MODE_VIDEO_ARGS = {
-    libx264: ['-crf', '16', '-preset', 'slow'],
-    libx265: ['-crf', '18', '-preset', 'slow'],
-    libvpx: ['-crf', '4', '-b:v', '0'],
-    'libvpx-vp9': ['-crf', '12', '-b:v', '0'],
-    'libaom-av1': ['-crf', '15', '-cpu-used', '4'],
-}
-
-// Creator mode audio args, per codec. FLAC/ALAC/PCM are already lossless so they're left alone
-const CREATOR_MODE_AUDIO_ARGS = {
-    aac: ['-b:a', '320k'],
-    opus: ['-b:a', '320k'],
-    vorbis: ['-q:a', '10'],
-    mp3: ['-b:a', '320k'],
-}
-
 // Encoder option name -> the codec_name ffprobe reports (video names don't match, e.g. libx264 -> h264)
 const VIDEO_CODEC_NAMES = { libx264: 'h264', libx265: 'hevc', libvpx: 'vp8', 'libvpx-vp9': 'vp9', 'libaom-av1': 'av1' }
 const AUDIO_CODEC_NAMES = { aac: 'aac', flac: 'flac', opus: 'opus', vorbis: 'vorbis', mp3: 'mp3', alac: 'alac', pcm_s16le: 'pcm_s16le' }
@@ -259,8 +242,6 @@ function resolveAutoOptions(options, probe) {
 
 // true when yt-dlp's output already matches the request so ffmpeg can skip. options must be run through resolveAutoOptions first
 function needsProcessing(options, probe) {
-    if (options.creatorMode) return true // always wants specific crf/preset args, not a plain pass-through
-
     if (options.audioOnly) {
         if (!probe.hasAudioStream) return true
         if (probe.extension !== `.${options.audioExtension.trim()}`) return true
@@ -460,16 +441,6 @@ const dlpDownload = async (tokenId, url, outputPath, options, onUpdate = () => {
 
                         if (outputMaps) video.outputOptions(outputMaps)
 
-                        // Creator mode: swap the encoder's default crf for a near-lossless one, bigger files but safe for re-editing
-                        if (resolvedOptions.creatorMode) {
-                            const videoArgs = CREATOR_MODE_VIDEO_ARGS[resolvedOptions.preferredCodec.trim()]
-                            if (videoArgs) video.outputOptions(videoArgs)
-                            if (resolvedOptions.videoUnmuted) {
-                                const audioArgs = CREATOR_MODE_AUDIO_ARGS[resolvedOptions.audioCodec.trim()]
-                                if (audioArgs) video.outputOptions(audioArgs)
-                            }
-                        }
-
                         // Compress the video if the requested height is smaller than the actual video height
                         if (resolvedOptions.height < actualHeight) {
                             video.size(`?x${Number(resolvedOptions.height)}`) // ?x<height> keeps width proportional, height was in the wrong slot before
@@ -486,11 +457,6 @@ const dlpDownload = async (tokenId, url, outputPath, options, onUpdate = () => {
                             .audioCodec(resolveAudioEncoder(resolvedOptions.audioCodec.trim()))
                             .outputFormat(resolveMuxer(resolvedOptions.audioExtension.trim()))
                             .noVideo()
-
-                        if (resolvedOptions.creatorMode) {
-                            const audioArgs = CREATOR_MODE_AUDIO_ARGS[resolvedOptions.audioCodec.trim()]
-                            if (audioArgs) video.outputOptions(audioArgs)
-                        }
                     }
 
                     // FFMPEG events, progress only written when the percent changes

@@ -1,13 +1,9 @@
 import Sqids from 'sqids'
-import { generateSlug } from 'random-word-slugs'
 
 const sqids = new Sqids()
 
 // history-list identity only, separate from tokenId so duplicate/collided jobs still key uniquely
 export const generateJobId = () => sqids.encode([Date.now(), Math.floor(Math.random() * 1000000)])
-
-// friendly display name for a batch, shown in the filter list instead of a raw count
-export const generateBatchName = () => generateSlug(3, { format: 'title' })
 
 // for comparing URLs (duplicate checks), not for display or requests
 export const normalizeUrlForCompare = (url) => url.trim().toLowerCase()
@@ -38,13 +34,13 @@ const BANNED_HUE_RANGES = [
 ]
 const isBannedHue = (hue) => BANNED_HUE_RANGES.some(([start, end]) => hue >= start && hue < end)
 
-// Vivid HSL, clamped away from near-white/near-black so it's always readable
+// Vivid HSL. lightness starts at 60 since blues/purples read too dark on black below that
 export const randomBatchColor = () => {
     let hue
     do {
         hue = Math.floor(Math.random() * 360)
     } while (isBannedHue(hue))
     const saturation = 55 + Math.floor(Math.random() * 30) // 55-85%
-    const lightness = 40 + Math.floor(Math.random() * 20) // 40-60%
+    const lightness = 60 + Math.floor(Math.random() * 12) // 60-72%
     return `hsl(${hue}, ${saturation}%, ${lightness}%)`
 }

@@ -88,7 +88,7 @@ const DlProgress = ({ tokenId = '', hostname }) => {
                 return
             }
 
-            // File's already saved by now, just reveal it / notify about it (skip on reopen)
+            // file's already saved by now, just reveal it / notify about it (skip on reopen)
             if (hasSeenIncomplete.current) {
                 if (autoDownload && hasAutoRevealed.current == false) {
                     revealInFolder()

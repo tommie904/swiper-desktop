@@ -46,7 +46,6 @@ test('needsProcessing skips a download that already matches', () => {
     assert.equal(needsProcessing(videoOptions({ videoExtension: 'mkv' }), probe()), true)
     assert.equal(needsProcessing(videoOptions({ preferredCodec: 'libx265' }), probe()), true)
     assert.equal(needsProcessing(videoOptions({ videoUnmuted: false }), probe()), true)
-    assert.equal(needsProcessing(videoOptions({ creatorMode: true }), probe()), true)
     assert.equal(needsProcessing(videoOptions(), probe({ hasVideoStream: false })), true)
 })
 

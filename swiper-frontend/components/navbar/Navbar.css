@@ -13,4 +13,6 @@
     z-index: 50;
     padding: calc(var(--padding) / 4) var(--padding);
     margin: auto;
+    /* breathing room under the titlebar */
+    margin-top: 1rem;
 }

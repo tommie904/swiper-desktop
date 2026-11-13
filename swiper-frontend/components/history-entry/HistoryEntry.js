@@ -1,7 +1,8 @@
 'use client'
 
 import { FETCHER, resolveProcessStatusRequest } from "../../src/app/api-endpoints"
-import { Accordion, IconChevronDown, Link, Spinner, toast } from "@heroui/react"
+import { Accordion, Checkbox, IconChevronDown, Link, Spinner, toast } from "@heroui/react"
+import { useEffect } from "react"
 import { QueueListIcon } from "@heroicons/react/24/solid"
 import useSWR from "swr"
 import { useTranslations } from "next-intl"
@@ -14,7 +15,7 @@ const FINAL_CODES = new Set(['COMPLETED', 'FAILED', 'CANCELLED'])
 // finished entries stop polling, swr still revalidates on focus
 const pollInterval = (data) => FINAL_CODES.has(data?.message?.statusCode) || data?.message?.expired ? 0 : POLL_INTERVAL_MS
 
-const HistoryEntry = ({ tokenId, jobId, batchId, color, batchName, onDelete, onDeleteWithFile, onShowDetails }) => {
+const HistoryEntry = ({ tokenId, jobId, batchId, color, batchName, isSelected, onSelectedChange, onMeta, onDelete, onDeleteWithFile, onShowDetails }) => {
     const t = useTranslations('History')
     const tCommon = useTranslations('Common')
 
@@ -28,6 +29,14 @@ const HistoryEntry = ({ tokenId, jobId, batchId, color, batchName, onDelete, onD
     const expired = entry?.expired ?? false
     const originalURL = entry?.originalURL ?? null
     const fallback = entry?.fallback ?? false
+    // still queued / downloading / converting, or the first poll hasn't come back yet
+    const inProgress = !data || (data.responseCode === 200 && !expired && !FINAL_CODES.has(statusCode))
+
+    // the parent searches and bulk copies off these, it doesn't fetch statuses itself
+    const rawFileName = entry?.fileName ?? null
+    useEffect(() => {
+        onMeta?.(tokenId, { fileName: rawFileName, status, originalURL })
+    }, [onMeta, tokenId, rawFileName, status, originalURL])
 
     // same coloring as the fetching modal, now covers fallback too
     const statusClass = expired ? 'text-yellow-700'
@@ -38,14 +47,23 @@ const HistoryEntry = ({ tokenId, jobId, batchId, color, batchName, onDelete, onD
 
     return (
         <Accordion.Item id={jobId ?? tokenId}>
-            <Accordion.Heading>
-                <Accordion.Trigger>
+            <Accordion.Heading className='flex flex-row items-center gap-2'>
+                {/* outside the trigger so ticking it doesn't expand the entry */}
+                <Checkbox className='shrink-0 pl-2' aria-label={t('selectEntryAria', { name: filename })} isSelected={!!isSelected} onChange={(v) => onSelectedChange?.(tokenId, v)}>
+                    <Checkbox.Content>
+                        <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+                    </Checkbox.Content>
+                </Checkbox>
+                <Accordion.Trigger className='flex-1'>
                     <div className='flex flex-col gap-1'>
                         <p className='font-bold flex flex-row items-center gap-2' style={batchId ? { color } : undefined}>
                             {batchId && <QueueListIcon className='w-4 h-4 shrink-0' />}
                             {[filename, tokenId, batchId ? batchName : null].filter(Boolean).join(' • ')}
                         </p>
-                        <p className={`${statusClass} line-clamp-3`}>{status ?? <Spinner width={18} height={18}/>}</p>
+                        <div className='flex flex-row items-center gap-2'>
+                            {inProgress && <Spinner size='sm' className='shrink-0' />}
+                            <p className={`${statusClass} line-clamp-3`}>{status}</p>
+                        </div>
                     </div>
                     <Accordion.Indicator>
                         <IconChevronDown />

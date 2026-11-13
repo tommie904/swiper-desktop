@@ -8,6 +8,8 @@ A free, open-source desktop app for downloading video and audio from the web, bu
 
 ![Swiper](docs/screenshot.png)
 
+![Batch downloading in Swiper](docs/screenshot-batch.png)
+
 ## Download
 
 Get the latest build from [Releases](https://github.com/tommie904/swiper-desktop/releases/latest):
@@ -35,7 +37,6 @@ Windows builds need Windows 10 or later.
 
 ### Processing
 - Optional FFmpeg re-encoding
-- Creator mode
 - Falls back to the original file if conversion fails
 
 ### History and privacy
