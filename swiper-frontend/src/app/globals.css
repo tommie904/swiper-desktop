@@ -115,20 +115,24 @@
 /* clears the footer so toasts don't sit on top of it */
 .toast-region--bottom {
   bottom: calc(56px + 0.5rem);
+  width: fit-content;
+  min-width: 0;
+  max-width: min(36rem, calc(100vw - 2rem));
 }
 
-/* toast hugs its content instead of stretching full width */
+/* toast hugs its content without overflowing or clobbering HeroUI's Y/scale transform */
 .toast--bottom {
-  left: 50%;
-  right: auto;
-  transform: translateX(-50%);
-  width: fit-content;
-  max-width: 90vw;
+  inset-inline-start: 50%;
+  inset-inline-end: auto;
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(36rem, calc(100vw - 2rem));
 }
 
 .toast__title,
 .toast__description {
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* scoped, not a blanket * selector: @heroui/styles/base.css turned its own scrollbar rule off */
