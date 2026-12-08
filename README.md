@@ -1,6 +1,4 @@
-<img src="docs/icon.png" alt="Swiper" width="88" />
-
-# Swiper
+# <img src="docs/icon.png" alt="" width="42" align="absmiddle" /> Swiper
 
 [![CI](https://github.com/tommie904/swiper-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/tommie904/swiper-desktop/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/tommie904/swiper-desktop)](https://github.com/tommie904/swiper-desktop/releases/latest)
