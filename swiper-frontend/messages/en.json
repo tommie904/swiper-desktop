@@ -170,6 +170,9 @@
     "About": {
         "metaDescription": "Learn more about swiper",
         "sourceCode": "Source code (Github)",
+        "credits": "Credits",
+        "ytDlpCredit": "yt-dlp — Media extraction & downloading",
+        "ffmpegCredit": "FFmpeg — Audio & video processing",
         "version": "Version {version}"
     },
     "Stats": {

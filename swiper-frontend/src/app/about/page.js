@@ -23,6 +23,12 @@ const AboutPage = () => {
                     <Link variant="ghost" href={SwiperData.githubUrl} target="_blank" rel="noopener noreferrer" className="swiper-style">{t('sourceCode')}</Link>
                     <Separator></Separator>
                     <div className="flex flex-col gap-1">
+                        <p className="text-sm opacity-75">{t('credits')}</p>
+                        <Link href={SwiperData.ytDlpUrl} target="_blank" rel="noopener noreferrer" className="no-underline hover:underline w-fit">{t('ytDlpCredit')}</Link>
+                        <Link href={SwiperData.ffmpegUrl} target="_blank" rel="noopener noreferrer" className="no-underline hover:underline w-fit">{t('ffmpegCredit')}</Link>
+                    </div>
+                    <Separator></Separator>
+                    <div className="flex flex-col gap-1">
                         <Link href={SwiperData.portfolioUrl} target="_blank" rel="noopener noreferrer" className="no-underline hover:underline w-fit">{tCommon('madeBy')}</Link>
                         {/* the footer used to be the only way into the changelog */}
                         <Link onPress={() => showChangelog(version)} className="no-underline hover:underline w-fit opacity-60">{version}</Link>

@@ -1,7 +1,7 @@
 {
   "name": "swiper-backend",
   "productName": "Swiper",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Express API, Electron main process and yt-dlp/ffmpeg pipeline for Swiper",
   "author": "uzo (https://github.com/tommie904)",
   "license": "GPL-3.0-or-later",

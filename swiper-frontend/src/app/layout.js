@@ -16,21 +16,28 @@ import { getMessagesForLocale } from "../../utils/i18n";
 import SwiperToastProvider from "../../components/toast/SwiperToastProvider";
 import SplashScreen from "../../components/splash-screen/SplashScreen";
 import { RouterProvider } from "@heroui/react";
+import { useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 const fira_mono = Fira_Mono({ weight: "400", subsets: ["latin"] });
+const NAV_ROUTES = Object.values(SwiperData.navEndpoints);
 
 export default function RootLayout({ children }) {
   const locale = useLocaleStore((s) => s.locale)
   const messages = getMessagesForLocale(locale)
   // client-side nav for heroui links/tabs, otherwise every tab click is a full reload
   const router = useRouter()
+  const navigate = useCallback((href, options) => router.push(href, options), [router])
+
+  useEffect(() => {
+    for (const route of NAV_ROUTES) router.prefetch(route)
+  }, [router])
 
   return (
     <html lang={locale} className="dark tracking-wider ">
       <body className={`${fira_mono.className} `}>
         <NextIntlClientProvider locale={locale} messages={messages} timeZone="UTC">
-        <RouterProvider navigate={router.push}>
+        <RouterProvider navigate={navigate}>
           <SplashScreen/>
 
           {/* Global modal */}
