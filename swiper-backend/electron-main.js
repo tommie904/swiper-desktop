@@ -93,8 +93,8 @@ function createWindow() {
         height: 900,
         title: 'Swiper',
         backgroundColor: '#000000',
-        // mac/win get it from the bundle, linux needs it here
-        ...(process.platform === 'linux' && { icon: path.join(__dirname, 'build', 'icon.png') }),
+        // mac gets it from the bundle, win/linux set the window/taskbar icon explicitly
+        ...(process.platform !== 'darwin' && { icon: path.join(__dirname, 'build', 'icon.png') }),
         // custom titlebar everywhere. overlay height also centers the mac traffic lights,
         // color/symbolColor are win/linux only
         titleBarStyle: 'hidden',
