@@ -3,17 +3,17 @@ const path = require('node:path');
 const fs = require('node:fs');
 const config = require('../config');
 
-function getYtDlpAssetName() {
-    switch (platform) {
-        case 'darwin':
-            return 'yt-dlp_macos'
-        case 'win32':
-            return 'yt-dlp.exe'
-        case 'linux':
-            return 'yt-dlp_linux'
-        default:
-            return null
-    }
+// release asset per platform-arch, the mac build is universal
+const YT_DLP_ASSETS = {
+    darwin: 'yt-dlp_macos',
+    'win32-x64': 'yt-dlp.exe',
+    'win32-arm64': 'yt-dlp_arm64.exe',
+    'linux-x64': 'yt-dlp_linux',
+    'linux-arm64': 'yt-dlp_linux_aarch64',
+}
+
+function getYtDlpAssetName(os = platform, arch = process.arch) {
+    return YT_DLP_ASSETS[`${os}-${arch}`] ?? YT_DLP_ASSETS[os] ?? null
 }
 
 // shipped copy (scripts/fetch-yt-dlp.js)
@@ -42,6 +42,7 @@ function getYtDlpBinary() {
 function copyIfChanged(src, dest) {
     if (fs.existsSync(dest) && fs.statSync(dest).size === fs.statSync(src).size) return
     fs.copyFileSync(src, dest)
+    if (platform !== 'win32') fs.chmodSync(dest, 0o755)
 }
 
 // ffmpeg + ffprobe in one dir so yt-dlp's --ffmpeg-location finds both. packaged: a resourcesPath dir. dev: copy the two node_modules binaries into one local dir
@@ -64,4 +65,4 @@ function getFfmpegBinaries() {
     return { dir, ffmpeg, ffprobe }
 }
 
-module.exports = { getYtDlpAssetName, getBundledYtDlpBinary, getUpdatedYtDlpBinary, getYtDlpBinary, getFfmpegBinaries }
+module.exports = { YT_DLP_ASSETS, getYtDlpAssetName, getBundledYtDlpBinary, getUpdatedYtDlpBinary, getYtDlpBinary, getFfmpegBinaries }

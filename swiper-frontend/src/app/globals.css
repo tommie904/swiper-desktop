@@ -76,8 +76,9 @@
   --overlay: oklch(5% 0.0010 40.07);
   --overlay-foreground: oklch(99.11% 0.0005 40.07);
   --scrollbar: oklch(70.50% 0.0005 40.07);
-  --segment: oklch(39.64% 0.0005 40.07);
-  --segment-foreground: oklch(99.11% 0.0005 40.07);
+  /* selected tab pill: white with black text */
+  --segment: oklch(100% 0 0);
+  --segment-foreground: oklch(0% 0 0);
   --separator: oklch(25.00% 0.0005 40.07);
   --success: oklch(73.29% 0.1937 125.16);
   --success-foreground: oklch(21.03% 0.0059 125.16);

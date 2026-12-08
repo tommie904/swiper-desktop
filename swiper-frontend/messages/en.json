@@ -51,6 +51,7 @@
         "historyEmpty": "There's no download history available right now. Begin downloading to populate this log.",
         "batchFilterMenuAria": "Filter history by batch",
         "batchSourceCount": "{count} sources",
+        "batchLabel": "#{number} ({element})",
         "clearBatchFilters": "Reset filters",
         "duplicateSourcesTitle": "Duplicate sources found",
         "duplicateSourcesMessage": "{count, plural, one {One of these URLs is repeated.} other {# of these URLs are repeated.}} What do you want to do?",
@@ -71,9 +72,6 @@
         "disablePostProcessing": "Disable post-processing (files are sent back faster)",
         "fallbackOnFailure": "Fall back to original format on failure",
         "fallbackOnFailureHelp": "If conversion fails, keep the original download instead of failing it",
-        "creatorMode": "Creator mode",
-        "creatorModeHelp": "Near-lossless quality, bigger files, meant for re-editing rather than viewing",
-        "autoDownload": "Auto download when ready",
         "mediaOptions": "Media options",
         "fileNameFormat": "File name format",
         "selectTitleFormat": "Select title format",
@@ -106,7 +104,7 @@
         "selectAudioExtension": "Select audio extension",
         "downloadDirectory": "Download directory",
         "defaultDownloadDirectory": "Default (Downloads/swiper-downloads)",
-        "whereDownloadsSaved": "Where finished downloads get saved",
+        "autoDownload": "Automatically open downloaded file's folder",
         "showNotificationOnFinish": "Show a notification when a download finishes",
         "ytDlpOptions": "yt-dlp options",
         "downloadSubtitles": "Download subtitles",
@@ -119,14 +117,12 @@
         "extraArgs": "Extra yt-dlp arguments",
         "extraArgsAria": "extra yt-dlp arguments",
         "extraArgsPlaceholder": "ex. --write-thumbnail --no-mtime",
-        "extraArgsDescription": "Passed straight through to yt-dlp. Flags that run commands, read config files, or load cookies (--exec, --config-location, --cookies, ...) are rejected.",
         "autoDeleteDays": "Auto-delete downloads after (days)",
         "autoDeleteDaysHelp": "0 keeps files until you delete them yourself",
-        "ytDlpVersion": "yt-dlp version",
+        "ytDlpVersion": "Using yt-dlp version {version}",
         "ytDlpVersionUnknown": "unknown",
         "ytDlpCheckForUpdate": "Check for update",
         "ytDlpChecking": "Checking...",
-        "ytDlpUpdateHelp": "If downloads from a site start failing, updating yt-dlp usually fixes it",
         "ytDlpUpdated": "Updated to {version}",
         "ytDlpUpToDate": "Already up to date",
         "ytDlpUpdateFailed": "Update failed: {error}"
@@ -138,7 +134,21 @@
         "deleteFileAndFromHistory": "Delete file and from history",
         "copySourceUrl": "Copy URL",
         "urlCopied": "Copied URL to your clipboard",
-        "folder": "Folder"
+        "folder": "Folder",
+        "selectEntryAria": "Select {name}",
+        "moreOptionsAria": "More history options",
+        "clearAll": "Clear all",
+        "searchAria": "Search history",
+        "searchPlaceholder": "Search by name, batch or status",
+        "noSearchResults": "No entries match your search",
+        "selectAll": "Select all",
+        "clearSelection": "Clear",
+        "selectedCount": "{count} selected",
+        "copyUrls": "Copy URLs",
+        "urlsCopied": "Copied {count, plural, one {# URL} other {# URLs}}",
+        "deleteSelected": "Delete",
+        "deleteSelectedTitle": "Delete selected entries?",
+        "deleteSelectedMessage": "What do you want to do with {count, plural, one {# entry} other {# entries}}?"
     },
     "DLProgress": {
         "fetchingFrom": "Fetching from {hostname}",
@@ -172,17 +182,5 @@
         "averageSize": "Average size",
         "last7Days": "Last 7 days",
         "downloadsCount": "{count, plural, one {# download} other {# downloads}}"
-    },
-    "FirstRun": {
-        "title": "Set up Swiper",
-        "subtitle": "Swiper needs a few permissions to work well. You can change these later in your system settings.",
-        "allow": "Allow",
-        "granted": "Allowed",
-        "denied": "Denied",
-        "continue": "Continue",
-        "permissions": {
-            "notificationsName": "Notifications",
-            "notificationsDescription": "Let Swiper tell you when a download finishes"
-        }
     }
 }

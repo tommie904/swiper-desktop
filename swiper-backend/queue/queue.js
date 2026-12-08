@@ -31,6 +31,10 @@ function createQueue(concurrency = config.QUEUE_CONCURRENCY) {
         onFailed(fn) {
             failHandler = fn
         },
+        // anything queued or running
+        get busy() {
+            return pending.length > 0 || active.size > 0
+        },
         add(data) {
             pending.push({ data, controller: new AbortController() })
             runNext()

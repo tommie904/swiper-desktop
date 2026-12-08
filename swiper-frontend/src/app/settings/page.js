@@ -1,6 +1,6 @@
 'use client'
 
-import { Tabs, TabList, Tab, TabPanel, Switch, Select, ListBox, ListBoxItem, NumberField, Button, Description, InputGroup } from '@heroui/react';
+import { Tabs, TabList, Tab, TabIndicator, TabPanel, Switch, Select, ListBox, ListBoxItem, NumberField, Button, Description, InputGroup } from '@heroui/react';
 import SwiperCard from '../../../components/swiper-card/SwiperCard';
 import { confirmDialog } from '../../../components/confirm-dialog/ConfirmDialog';
 import { getSettingsValue, modifySettings, clearHistory } from '../../../utils/options-handler';
@@ -13,7 +13,7 @@ import useLocaleStore from '../../../stores/localeStore';
 
 const SettingsPage = () => {
     const t = useTranslations();
-    // Boolean states — initialised with defaults to match server render, then hydrated from localStorage
+    // defaults match the server render, hydrated from localStorage after mount
     const [useMetadata, setUseMetadata] = useState(true);
     const [isProcessingDisabled, setProcessingDisabled] = useState(false);
     const [fallbackOnFailure, setFallbackOnFailure] = useState(false);
@@ -21,7 +21,6 @@ const SettingsPage = () => {
     const [autoDownload, setAutoDownload] = useState(true);
     const [showNotifications, setShowNotifications] = useState(true);
     const [hideHistoryPane, setHideHistoryPane] = useState(false);
-    const [creatorMode, setCreatorMode] = useState(false);
     const [skipSplashScreen, setSkipSplashScreen] = useState(false);
 
     // Desktop settings
@@ -51,15 +50,14 @@ const SettingsPage = () => {
         setUseMetadata(getSettingsValue('embedMetadata'));
         setProcessingDisabled(getSettingsValue('disablePostProcessing'));
         setFallbackOnFailure(getSettingsValue('fallbackOnProcessingFailure'));
-        setCreatorMode(getSettingsValue('creatorMode'));
         setVideoUnmuted(getSettingsValue('videoUnmuted'));
-        setAutoDownload(getSettingsValue('autoDownload'));
         setTitleFormat(getSettingsValue('titleFormat'));
         setLanguage(getSettingsValue('language'));
         setVideoCodec(getSettingsValue('preferredCodec'));
         setAudioCodec(getSettingsValue('audioCodec'));
         setVideoExt(getSettingsValue('videoExtension'));
         setAudioExt(getSettingsValue('audioExtension'));
+        setAutoDownload(getSettingsValue('autoDownload'));
         setShowNotifications(getSettingsValue('showNotifications'));
         setHideHistoryPane(getSettingsValue('hideHistoryPane'));
         setSkipSplashScreen(getSettingsValue('skipSplashScreen'));
@@ -186,10 +184,10 @@ const SettingsPage = () => {
                     content={t('Settings.metaDescription')} />
                 <Tabs variant='primary'>
                     <TabList className='swiper-style'>
-                        <Tab id="general">{t('Settings.tabGeneral')}</Tab>
-                        <Tab id="downloads">{t('Settings.tabDownloads')}</Tab>
-                        <Tab id="format" isDisabled={isProcessingDisabled}>{t('Settings.tabFormat')}</Tab>
-                        <Tab id="advanced">{t('Settings.tabAdvanced')}</Tab>
+                        <Tab id="general">{t('Settings.tabGeneral')}<TabIndicator /></Tab>
+                        <Tab id="downloads">{t('Settings.tabDownloads')}<TabIndicator /></Tab>
+                        <Tab id="format" isDisabled={isProcessingDisabled}>{t('Settings.tabFormat')}<TabIndicator /></Tab>
+                        <Tab id="advanced">{t('Settings.tabAdvanced')}<TabIndicator /></Tab>
                     </TabList>
                     <TabPanel id="general">
                         <div className='flex gap-4 flex-col'>
@@ -296,7 +294,6 @@ const SettingsPage = () => {
                                     <Button variant='light' onPress={() => { setDownloadDirectory(''); modifySettings('downloadDirectory', '') }}>{t('Common.reset')}</Button>
                                 }
                             </div>
-                            <Description>{t('Settings.whereDownloadsSaved')}</Description>
 
                             <div className='flex flex-col gap-2'>
                                 <p className='text-sm opacity-75'>{t('Settings.autoDeleteDays')}</p>
@@ -503,17 +500,7 @@ const SettingsPage = () => {
                                 <Description>{t('Settings.fallbackOnFailureHelp')}</Description>
                             </Switch>
 
-                            <Switch isDisabled={isProcessingDisabled} isSelected={creatorMode} onChange={(v) => { setCreatorMode(v); modifySettings('creatorMode', v); }}>
-                                <Switch.Content>
-                                    <Switch.Control><Switch.Thumb /></Switch.Control>
-                                    {t('Settings.creatorMode')}
-                                </Switch.Content>
-                                <Description>{t('Settings.creatorModeHelp')}</Description>
-                            </Switch>
-
                             <p className='text-sm opacity-75 mt-2'>{t('Settings.ytDlpOptions')}</p>
-
-                            <YtDlpUpdater />
 
                             <div className='flex flex-col gap-2'>
                                 <p className='text-sm opacity-75'>{t('Settings.rateLimit')}</p>
@@ -539,8 +526,9 @@ const SettingsPage = () => {
                                         onChange={(e) => { setExtraArgs(e.target.value); modifySettings('extraArgs', e.target.value) }}
                                     />
                                 </InputGroup>
-                                <Description>{t('Settings.extraArgsDescription')}</Description>
                             </div>
+
+                            <YtDlpUpdater />
                         </div>
                     </TabPanel>
                 </Tabs>

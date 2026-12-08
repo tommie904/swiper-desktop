@@ -1,5 +1,5 @@
 // deletes downloads past their auto delete date (opt in), runs on a timer
-const { db, findExpirable } = require('./db/sqlite')
+const { findExpirable, markExpired } = require('./db/sqlite')
 const { deleteStored } = require('./storage/local-storage')
 const config = require('./config')
 const logger = require('./utils/logger')
@@ -9,9 +9,7 @@ async function sweepExpired() {
     if (expirable.length === 0) return
 
     await deleteStored(expirable.map((row) => row.localFilePath))
-
-    const markExpired = db.prepare('UPDATE status SET expired = 1 WHERE tokenId = ?')
-    for (const row of expirable) markExpired.run(row.tokenId)
+    markExpired(expirable.map((row) => row.tokenId))
 }
 
 let interval = null

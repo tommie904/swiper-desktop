@@ -1,8 +1,13 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu, session } = require('electron')
 const path = require('node:path')
+
+// before anything below opens the db or log file
+require('./migrate-data-dir').migrateLegacyDataDir(app)
+
 const { startServer, stopServer } = require('./app')
-const { db, findStatus } = require('./db/sqlite')
+const { findStatus, close: closeDb } = require('./db/sqlite')
 const { killActiveProcesses } = require('./utils/yt-dlp')
+const { mediaQueue, cancelAllJobs } = require('./queue/media-queue')
 const logger = require('./utils/logger')
 const config = require('./config')
 
@@ -158,10 +163,27 @@ app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
 })
 
-// kill yt-dlp/ffmpeg instead of orphaning them, then close server + db. all sync, the process is exiting
-app.on('will-quit', () => {
+// give cancelled jobs a moment to write their status before the db closes
+async function waitForQueueIdle(timeoutMs) {
+    const deadline = Date.now() + timeoutMs
+    while (mediaQueue.busy && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50))
+}
+
+// cancel jobs and kill yt-dlp/ffmpeg instead of orphaning them, then close server and db
+let shutDown = false
+app.on('will-quit', (event) => {
+    if (shutDown) return
+    event.preventDefault()
+    shutDown = true
     logger.info('shutting down')
+    cancelAllJobs()
     killActiveProcesses()
-    stopServer()
-    db.close()
+    waitForQueueIdle(3000)
+        .then(() => stopServer())
+        .catch((ex) => logger.error(ex, 'shutdown failed'))
+        .finally(() => {
+            closeDb()
+            // quit() is ignored once a signal started the quit, windows are already closed here
+            app.exit(0)
+        })
 })

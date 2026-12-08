@@ -34,20 +34,21 @@ const YtDlpUpdater = () => {
     }
 
     return (
-        <div className='flex flex-col gap-2'>
-            <p className='text-sm opacity-75'>{t('ytDlpVersion')}</p>
-            <div className='flex gap-2 items-center'>
-                <p className='flex-1 text-sm opacity-75'>{version ?? t('ytDlpVersionUnknown')}</p>
-                <Button variant='outline' className='swiper-style' isDisabled={state === 'checking'} onPress={update}>
+        <div className='flex flex-col gap-2 mt-2'>
+            <div className='flex gap-4 items-center justify-between'>
+                <p className='text-sm opacity-75'>{t('ytDlpVersion', { version: version ?? t('ytDlpVersionUnknown') })}</p>
+                <Button variant='outline' className='swiper-style shrink-0' isDisabled={state === 'checking'} onPress={update}>
                     {state === 'checking' ? t('ytDlpChecking') : t('ytDlpCheckForUpdate')}
                 </Button>
             </div>
-            <Description>
-                {state === 'updated' && t('ytDlpUpdated', { version })}
-                {state === 'current' && t('ytDlpUpToDate')}
-                {state === 'error' && t('ytDlpUpdateFailed', { error })}
-                {(state === 'idle' || state === 'checking') && t('ytDlpUpdateHelp')}
-            </Description>
+            {/* only shown once a check has finished */}
+            {state !== 'idle' && state !== 'checking' &&
+                <Description>
+                    {state === 'updated' && t('ytDlpUpdated', { version })}
+                    {state === 'current' && t('ytDlpUpToDate')}
+                    {state === 'error' && t('ytDlpUpdateFailed', { error })}
+                </Description>
+            }
         </div>
     )
 }

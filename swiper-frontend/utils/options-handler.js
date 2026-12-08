@@ -1,4 +1,5 @@
 import { deleteRemoteFile } from "../src/app/api-endpoints";
+import { pickElement } from "./elements";
 
 const settingsName = 'swiper-user-settings'
 
@@ -14,8 +15,7 @@ const defaultSettings = {
     audioOnly: false,
     disablePostProcessing: false,
     fallbackOnProcessingFailure: false,
-    creatorMode: false, // near-lossless crf/preset, for footage headed to an editor rather than a viewer
-    autoDownload: true,
+    autoDownload: true, // open the file's folder once a download finishes
     downloadHistory: [],
     inputUrl: 'https://www.youtube.com/',
     maxHistoryLength: 12,
@@ -31,9 +31,10 @@ const defaultSettings = {
     privateMode: false, // when on, don't add new downloads to history and hide the history pane
     hideHistoryPane: false, // always hide the history pane, regardless of privateMode
     skipSplashScreen: false,
-    language: 'en', // UI locale, drives next-intl — add more locale codes as they become available
+    language: 'en', // ui locale for next-intl
     batchColors: {}, // batchId -> color, for batch downloads submitted together
-    batchNames: {}, // batchId -> generated name, shown in the batch filter list
+    batchLabels: {}, // batchId -> { number, element }, shown as #N (Element)
+    nextBatchNumber: 1, // only goes up, so numbers aren't reused after deletes
 }
 
 // older history entries are bare tokenId strings, or {tokenId, batchId} without a jobId/url yet
@@ -73,12 +74,7 @@ export async function modifySettings(key, value) {
     localStorage.setItem(settingsName, JSON.stringify(settings))
 }
 
-// Wrapper for adding to the history
-export async function appendToHistory(tokenId, batchId = null, jobId = tokenId, url = null) {
-    await appendManyToHistory([{ tokenId, batchId, jobId, url }])
-}
-
-// Adds several entries in one read-modify-write — a loop of single appends races on localStorage
+// adds several entries in one write, a loop of single appends races on localStorage
 export async function appendManyToHistory(entries) {
     try {
         let modified = getSettingsValue('downloadHistory')
@@ -117,14 +113,29 @@ export async function removeFromHistory(tokenId) {
     return updated
 }
 
+// one read and one write for a bulk delete, a loop of single removes races on localStorage
+export async function removeManyFromHistory(tokenIds) {
+    const toRemove = new Set(tokenIds)
+    const updated = (getSettingsValue('downloadHistory') ?? [])
+        .map(normalizeHistoryEntry)
+        .filter((e) => !toRemove.has(e.tokenId))
+    await modifySettings('downloadHistory', updated)
+    return updated
+}
+
 export async function setBatchColor(batchId, color) {
     const batchColors = getSettingsValue('batchColors') ?? {}
     await modifySettings('batchColors', { ...batchColors, [batchId]: color })
 }
 
-export async function setBatchName(batchId, name) {
-    const batchNames = getSettingsValue('batchNames') ?? {}
-    await modifySettings('batchNames', { ...batchNames, [batchId]: name })
+// numbers a new batch and gives it an element no visible batch is using
+export async function assignBatchLabel(batchId, takenElements = []) {
+    const number = getSettingsValue('nextBatchNumber') ?? 1
+    const label = { number, element: pickElement(takenElements) }
+    const batchLabels = getSettingsValue('batchLabels') ?? {}
+    await modifySettings('batchLabels', { ...batchLabels, [batchId]: label })
+    await modifySettings('nextBatchNumber', number + 1)
+    return label
 }
 
 export function getSettingsValue(key) {

@@ -1,6 +1,4 @@
-const util = require('node:util')
 const { execFile } = require('child_process');
-const execFileAwait = util.promisify(execFile);
 const path = require('node:path')
 const fs_nopromises = require('node:fs');
 const fs = require('node:fs').promises;
@@ -10,6 +8,8 @@ const logger = require('./logger');
 
 const { getYtDlpBinary, getFfmpegBinaries } = require('./utils');
 const { ProcessingPhrases, ProcessingCodes } = require('../objects/status_definitions');
+const { getStorageDir } = require('../storage/local-storage');
+const { runProcess } = require('./run-process');
 const config = require('../config');
 
 const { dir: FFMPEG_DIR, ffmpeg: FFMPEG_LOCATION, ffprobe: FFPROBE_LOCATION } = getFfmpegBinaries()
@@ -31,23 +31,6 @@ function ensureExecutable(filePath) {
 ensureExecutable(FFMPEG_LOCATION)
 ensureExecutable(FFPROBE_LOCATION)
 ensureExecutable(getYtDlpBinary())
-
-// Creator mode: near-lossless crf/preset per video codec, for footage headed to an editor rather than a viewer
-const CREATOR_MODE_VIDEO_ARGS = {
-    libx264: ['-crf', '16', '-preset', 'slow'],
-    libx265: ['-crf', '18', '-preset', 'slow'],
-    libvpx: ['-crf', '4', '-b:v', '0'],
-    'libvpx-vp9': ['-crf', '12', '-b:v', '0'],
-    'libaom-av1': ['-crf', '15', '-cpu-used', '4'],
-}
-
-// Creator mode audio args, per codec. FLAC/ALAC/PCM are already lossless so they're left alone
-const CREATOR_MODE_AUDIO_ARGS = {
-    aac: ['-b:a', '320k'],
-    opus: ['-b:a', '320k'],
-    vorbis: ['-q:a', '10'],
-    mp3: ['-b:a', '320k'],
-}
 
 // Encoder option name -> the codec_name ffprobe reports (video names don't match, e.g. libx264 -> h264)
 const VIDEO_CODEC_NAMES = { libx264: 'h264', libx265: 'hevc', libvpx: 'vp8', 'libvpx-vp9': 'vp9', 'libaom-av1': 'av1' }
@@ -71,6 +54,14 @@ const VIDEO_CODEC_CONTAINERS = {
     libvpx: ['webm', 'mkv'],
     'libvpx-vp9': ['webm', 'mkv'],
     'libaom-av1': ['webm', 'mkv', 'mp4'],
+}
+// audio codecs each video container can hold, first is the fallback
+const VIDEO_CONTAINER_AUDIO_CODECS = {
+    mp4: ['aac', 'mp3', 'opus', 'flac', 'alac'],
+    webm: ['opus', 'vorbis'],
+    mkv: ['aac', 'opus', 'flac', 'vorbis', 'mp3', 'alac', 'pcm_s16le'],
+    mov: ['aac', 'alac', 'mp3', 'pcm_s16le'],
+    mpeg: ['mp3'],
 }
 const AUDIO_CODEC_CONTAINERS = {
     opus: ['opus', 'webm', 'ogg'],
@@ -97,11 +88,13 @@ const DENIED_LONG_FLAGS = [
     '--netrc-location', '--alias', '--update', '--update-to', '--paths', '--output', '--print-to-file',
     '--cache-dir', '--load-info-json', '--load-info', '--config-location', '--config-locations',
     '--batch-file', '--cookies', '--cookies-from-browser', '--no-ignore-config', '--enable-file-urls',
-    '--client-certificate', '--client-certificate-key',
+    '--client-certificate', '--client-certificate-key', '--download-archive', '--write-pages', '--load-pages',
 ]
 const DENIED_SHORT_FLAGS = new Set(['U', 'P', 'o', 'a'])
 
 function isDeniedFlag(token) {
+    // bare -- ends option parsing
+    if (token === '--') return true
     if (token.startsWith('--')) {
         const name = token.split('=')[0]
         // yt-dlp accepts any unambiguous prefix (--exe = --exec), so abbreviations count too
@@ -121,6 +114,11 @@ function buildExtraFlags(options) {
     if (options.rateLimit) flags.push('--limit-rate', options.rateLimit)
     if (options.extraArgs) flags.push(...splitShellArgs(options.extraArgs).filter((t) => !isDeniedFlag(t)))
     return flags
+}
+
+// filename budget so the longest dir stays under windows MAX_PATH (259 + nul), 24 for .f123/.ext/.part
+function windowsTrimLength(dirs) {
+    return Math.max(32, 259 - Math.max(...dirs.map((d) => d.length)) - 24)
 }
 
 // playlists ship as a zip. async so a big one doesn't freeze the window
@@ -170,26 +168,42 @@ async function clearScratch() {
     await fs.rm(BIN_LOCATION, { recursive: true, force: true }).catch((ex) => logger.error(ex, 'could not clear scratch'))
 }
 
-// argv array, not a shell string — yt-dlp is executed directly, no shell parses these values
+// argv array, not a shell string, yt-dlp is executed directly, no shell parses these values
 // youtube needs a js runtime now (403s without one). electron runs as node with ELECTRON_RUN_AS_NODE
 const JS_RUNTIME_ARGS = ['--js-runtimes', `node:${process.execPath}`]
 const JS_RUNTIME_ENV = { ...process.env, ELECTRON_RUN_AS_NODE: '1' }
 
-async function executeYTDLP(args, signal) {
-    const run = execFileAwait(getYtDlpBinary(), [...JS_RUNTIME_ARGS, ...args], { maxBuffer: 1024 * 1024 * 20, signal, windowsHide: true, env: JS_RUNTIME_ENV })
-    const kill = () => run.child.kill()
+// yt-dlp spawns ffmpeg and a js runtime, killing only the parent would orphan them
+function killTree(child) {
+    if (!child?.pid || child.exitCode !== null) return
+    if (process.platform === 'win32') return execFile('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }, () => {})
+    try { process.kill(-child.pid, 'SIGKILL') } catch { child.kill('SIGKILL') }
+}
+
+// no url, title or home path in logs, users paste them into issues
+function logFailure(err, message, privateMode) {
+    // prefer stderr, never the full command line
+    const detail = privateMode ? undefined : (err?.stderr?.trim().split('\n').slice(-5).join('\n') || (err?.cmd ? undefined : err?.message))
+    logger.error({ name: err?.name, code: err?.code, signal: err?.signal, detail }, message)
+}
+
+async function executeYTDLP(args, signal, cwd, privateMode) {
+    const run = runProcess(getYtDlpBinary(), [...JS_RUNTIME_ARGS, ...args], { env: JS_RUNTIME_ENV, cwd })
+    const kill = () => killTree(run.child)
     activeProcesses.add(kill)
+    signal?.addEventListener('abort', kill, { once: true })
     try {
-        const { stdout, stderr } = await run
+        const { stdout, stderr } = await run.promise
         if (stdout) logger.debug(`yt-dlp stdout: ${stdout}`)
         if (stderr) logger.debug(`yt-dlp stderr: ${stderr}`)
     } catch (ex) {
         if (isCancellation(ex, signal)) throw new CancelledError()
-        logger.error(ex)
+        logFailure(ex, 'yt-dlp failed', privateMode)
         const detail = ex.stderr?.trim() || ex.message
         throw new Error(detail ? `${DOWNLOAD_FAILED_REASON} (${detail})` : DOWNLOAD_FAILED_REASON)
     } finally {
         activeProcesses.delete(kill)
+        signal?.removeEventListener('abort', kill)
     }
 }
 
@@ -220,13 +234,14 @@ function resolveAutoOptions(options, probe) {
     if (resolved.preferredCodec === 'auto') resolved.preferredCodec = VIDEO_ENCODER_FOR_CODEC_NAME[probe.videoCodecName] || 'libx264'
     if (resolved.videoExtension === 'auto') resolved.videoExtension = resolveAutoExtension(sourceExtension, resolved.preferredCodec, VIDEO_CODEC_CONTAINERS) || 'mp4'
     if (resolved.audioCodec === 'auto') resolved.audioCodec = AUDIO_ENCODER_FOR_CODEC_NAME[probe.audioCodecName] || 'aac'
+    // audio codec is shared with audio only mode so it may not fit, eg aac in webm -> opus
+    const fits = VIDEO_CONTAINER_AUDIO_CODECS[resolved.videoExtension]
+    if (fits && !fits.includes(resolved.audioCodec)) resolved.audioCodec = fits[0]
     return resolved
 }
 
 // true when yt-dlp's output already matches the request so ffmpeg can skip. options must be run through resolveAutoOptions first
 function needsProcessing(options, probe) {
-    if (options.creatorMode) return true // always wants specific crf/preset args, not a plain pass-through
-
     if (options.audioOnly) {
         if (!probe.hasAudioStream) return true
         if (probe.extension !== `.${options.audioExtension.trim()}`) return true
@@ -257,7 +272,7 @@ const dlpDownload = async (tokenId, url, outputPath, options, onUpdate = () => {
         if (!outputPath) outputPath = BIN_LOCATION
         if (!options.height) options.height = 1080
 
-        // yt-dlp only fetches and delivers here — no format selectors, ffmpeg owns re-encoding
+        // yt-dlp only fetches and delivers here, no format selectors, ffmpeg owns re-encoding
         var command = []
 
         // Output path
@@ -286,17 +301,16 @@ const dlpDownload = async (tokenId, url, outputPath, options, onUpdate = () => {
             command.push('--add-metadata', '--compat-options', 'embed-metadata')
         }
 
-        command.push(...buildExtraFlags(options))
-
-        // --ignore-config so a stray user config file can't add flags. no --no-playlist, yt-dlp detects playlists itself
-        command.push('--ignore-config')
+        // fixed flags before user flags so a dangling user flag can't eat --ignore-config
+        command.unshift('--ignore-config')
         // so saving to exfat/ntfs drives works from mac/linux too
         command.push('--windows-filenames')
         command.push('--ffmpeg-location', FFMPEG_DIR)
         command.push('--ignore-errors')
-        // %(playlist_index&{} - |)s only renders inside a playlist, so same-titled items don't overwrite each other
-        const titleTemplate = path.join(output_dir, `%(playlist_index&{} - |)s${options.titleFormat}`).replace(/\\$/g, '')
-        command.push('-o', titleTemplate)
+        if (process.platform === 'win32') command.push('--trim-filenames', String(windowsTrimLength([output_dir, path.join(getStorageDir(options.downloadDirectory), tokenId)])))
+        // -P so a % in the dir isn't read as a template field. playlist_index only renders in playlists
+        command.push('-P', output_dir, '-o', `%(playlist_index&{} - |)s${options.titleFormat}`)
+        command.push(...buildExtraFlags(options))
         command.push('--', url) // -- so a url starting with - isn't read as a flag
         logger.debug({ command }, 'yt-dlp command')
 
@@ -304,7 +318,8 @@ const dlpDownload = async (tokenId, url, outputPath, options, onUpdate = () => {
         onUpdate({ status: ProcessingPhrases.DOWNLOADING, statusCode: ProcessingCodes.DOWNLOADING })
 
         // Execute combined command
-        await executeYTDLP(command, signal)
+        await fs.mkdir(output_dir, { recursive: true })
+        await executeYTDLP(command, signal, output_dir, options.privateMode)
 
         // Return the video file path
         var files = (await fs.readdir(output_dir)).filter((file) => !isPartial(file))
@@ -366,7 +381,7 @@ const dlpDownload = async (tokenId, url, outputPath, options, onUpdate = () => {
                     await new Promise((res, rej) => {
                         ffmpeg(downloadResponse.localPath).ffprobe(function (err, data) {
                             if (err) {
-                                logger.error(err, 'ffprobe (pre-encode) failed')
+                                logFailure(err, 'ffprobe (pre-encode) failed', options.privateMode)
                                 return rej(new Error(`couldn't read the downloaded file (${err.message})`))
                             }
                             var vStream = data?.streams?.find(s => s.codec_type === 'video')
@@ -388,7 +403,7 @@ const dlpDownload = async (tokenId, url, outputPath, options, onUpdate = () => {
                     const probe = { hasVideoStream, hasAudioStream, actualHeight, videoCodecName, audioCodecName, extension: path.extname(downloadResponse.localPath) }
                     const resolvedOptions = resolveAutoOptions(options, probe)
 
-                    // The requested output already matches what yt-dlp delivered — nothing for ffmpeg to do
+                    // The requested output already matches what yt-dlp delivered, nothing for ffmpeg to do
                     if (!needsProcessing(resolvedOptions, probe)) return resolve()
 
                     // Now onto the ffmpeg step, tell the frontend conversion has started
@@ -426,16 +441,6 @@ const dlpDownload = async (tokenId, url, outputPath, options, onUpdate = () => {
 
                         if (outputMaps) video.outputOptions(outputMaps)
 
-                        // Creator mode: swap the encoder's default crf for a near-lossless one, bigger files but safe for re-editing
-                        if (resolvedOptions.creatorMode) {
-                            const videoArgs = CREATOR_MODE_VIDEO_ARGS[resolvedOptions.preferredCodec.trim()]
-                            if (videoArgs) video.outputOptions(videoArgs)
-                            if (resolvedOptions.videoUnmuted) {
-                                const audioArgs = CREATOR_MODE_AUDIO_ARGS[resolvedOptions.audioCodec.trim()]
-                                if (audioArgs) video.outputOptions(audioArgs)
-                            }
-                        }
-
                         // Compress the video if the requested height is smaller than the actual video height
                         if (resolvedOptions.height < actualHeight) {
                             video.size(`?x${Number(resolvedOptions.height)}`) // ?x<height> keeps width proportional, height was in the wrong slot before
@@ -452,21 +457,20 @@ const dlpDownload = async (tokenId, url, outputPath, options, onUpdate = () => {
                             .audioCodec(resolveAudioEncoder(resolvedOptions.audioCodec.trim()))
                             .outputFormat(resolveMuxer(resolvedOptions.audioExtension.trim()))
                             .noVideo()
-
-                        if (resolvedOptions.creatorMode) {
-                            const audioArgs = CREATOR_MODE_AUDIO_ARGS[resolvedOptions.audioCodec.trim()]
-                            if (audioArgs) video.outputOptions(audioArgs)
-                        }
                     }
 
-                    // FFMPEG events
+                    // FFMPEG events, progress only written when the percent changes
+                    var lastPercent = -1
                     video.on('progress', function (progress) {
                         var percent = Math.max(0, Math.min(100, Math.round(Number(progress.percent) || 0)))
+                        if (percent === lastPercent) return
+                        lastPercent = percent
                         onUpdate({ progress: percent })
                     })
 
                     video.on('end', async function () {
                         activeProcesses.delete(killEncode)
+                        signal?.removeEventListener('abort', killEncode)
                         onUpdate({ progress: 100 })
                         // has to settle on failure (eg antivirus lock on win) or the queue stalls
                         try {
@@ -481,23 +485,28 @@ const dlpDownload = async (tokenId, url, outputPath, options, onUpdate = () => {
                             downloadResponse.videoName = path.basename(finalPath)
                             resolve()
                         } catch (ex) {
-                            logger.error(ex, 'could not replace the original with the converted file')
+                            logFailure(ex, 'could not replace the original with the converted file', options.privateMode)
                             failOrFallback(`Saving the converted file failed${ex?.message ? `: ${ex.message}` : ''}.`)
                         }
                     })
 
                     video.on('error', async function (err) {
                         activeProcesses.delete(killEncode)
-                        logger.error(err, 'ffmpeg convert failed')
+                        signal?.removeEventListener('abort', killEncode)
+                        if (signal?.aborted) return reject(new CancelledError())
+                        logFailure(err, 'ffmpeg convert failed', options.privateMode)
                         return failOrFallback(`Converting the file failed${err?.message ? `: ${err.message}` : ''}.`)
                     })
 
                     // Save the video, do this last since the listeners above need to be attached first
                     const killEncode = () => video.kill('SIGKILL')
                     activeProcesses.add(killEncode)
+                    signal?.addEventListener('abort', killEncode, { once: true })
+                    // abort may land before ffmpeg has spawned
+                    video.on('start', () => { if (signal?.aborted) killEncode() })
                     video.save(temp_ffmpeg_data)
                 } catch (ex) {
-                    logger.error(ex, 'ffmpeg convert failed unexpectedly')
+                    logFailure(ex, 'ffmpeg convert failed unexpectedly', options.privateMode)
                     return failOrFallback(`Converting the file failed unexpectedly${ex?.message ? `: ${ex.message}` : ''}.`)
                 }
             })
@@ -538,4 +547,4 @@ const dlpDownload = async (tokenId, url, outputPath, options, onUpdate = () => {
     }
 }
 
-module.exports = { dlpDownload, splitShellArgs, isDeniedFlag, cleanupScratch, clearScratch, killActiveProcesses }
+module.exports = { dlpDownload, splitShellArgs, isDeniedFlag, windowsTrimLength, resolveAutoOptions, needsProcessing, cleanupScratch, clearScratch, killActiveProcesses, VIDEO_CODEC_CONTAINERS, AUDIO_CODEC_CONTAINERS }

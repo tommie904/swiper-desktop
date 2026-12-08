@@ -2,14 +2,15 @@
 
 import { Spinner, Link, ProgressBar } from '@heroui/react';
 import useSWR from 'swr'
-import { FETCHER, resolveProcessStatusRequest } from '../api-endpoints';
-import { getSettingsValue } from '../../../utils/options-handler';
-import { notify } from '../../../services/notifications';
+import { FETCHER, resolveProcessStatusRequest } from '../../src/app/api-endpoints';
+import { getSettingsValue } from '../../utils/options-handler';
+import { notify } from '../../services/notifications';
 import { useRef, useEffect, useState, useCallback } from 'react';
 import { MeshGradient } from '@mesh-gradient/react'
-import Image from 'next/image';
-import CliEntry from '../../../components/cli-entry/CliEntry';
-import { CliPrefixes, getDomainInformation } from '../../../utils/swiper-utils';
+import CliEntry from '../cli-entry/CliEntry';
+import SiteIcon from '../site-icon/SiteIcon';
+import { CliPrefixes, getDomainInformation } from '../../utils/swiper-utils';
+import { getFaviconCandidates } from '../../utils/favicon';
 import { StatusCodes } from 'http-status-codes';
 import * as changeCase from "change-case";
 import dayjs from 'dayjs';
@@ -18,7 +19,7 @@ import { useTranslations } from 'next-intl';
 const MESH_TRANSITION_MS = 800
 const MESH_ANIMATION_SPEED = "1.5" // the lib wants this as a string
 
-const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
+const DlProgress = ({ tokenId = '', hostname }) => {
     const t = useTranslations('DLProgress')
     const tCommon = useTranslations('Common')
     const isDone = (d) => d?.message?.statusCode === 'COMPLETED' || d?.message?.expired
@@ -32,6 +33,8 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
     const [isValidUrl, setIsValidUrl] = useState(false)
     const [cliLogs, setCliLogs] = useState([])
     const [autoDownload] = useState(getSettingsValue('autoDownload'));
+    const [privateMode] = useState(getSettingsValue('privateMode'));
+    const shownHostname = hostname || domainInfo?.hostname
 
     const hasSentFinalLogs = useRef(false)
     const hasAutoRevealed = useRef(false)
@@ -85,7 +88,7 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
                 return
             }
 
-            // File's already saved by now, just reveal it / notify about it (skip on reopen)
+            // file's already saved by now, just reveal it / notify about it (skip on reopen)
             if (hasSeenIncomplete.current) {
                 if (autoDownload && hasAutoRevealed.current == false) {
                     revealInFolder()
@@ -159,13 +162,11 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
 
             {/* decorative blurred favicon behind the content */}
             <div className='transition-all absolute w-full h-full bg-cover bg-center scale-125 rounded-full blur-3xl opacity-1'
-                style={{ backgroundImage: domainInfo?.favicon ? `url(${domainInfo.favicon})` : undefined }} />
+                style={{ backgroundImage: shownHostname ? `url(${getFaviconCandidates(shownHostname, { privateMode })[0]})` : undefined }} />
 
             <div className='z-10 flex flex-row gap-4 justify-center items-center w-full h-18'>
-                {domainInfo?.favicon?.length > 0 &&
-                    <Image className='rounded-full' src={domainInfo?.favicon} width={18} height={18} alt='' />
-                }
-                <p>{t('fetchingFrom', { hostname: (hostname || domainInfo?.hostname) || t('invalidOrigin') })}</p>
+                {shownHostname && <SiteIcon className='rounded-full' hostname={shownHostname} privateMode={privateMode} />}
+                <p>{t('fetchingFrom', { hostname: shownHostname || t('invalidOrigin') })}</p>
             </div>
 
             <div className='z-10 flex flex-col-reverse gap-6 min-h-full'>
@@ -214,4 +215,4 @@ const DLProgressPage = ({ tokenId = '', favicon = '', hostname }) => {
     );
 }
 
-export default DLProgressPage;
+export default DlProgress;

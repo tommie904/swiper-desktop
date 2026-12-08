@@ -5,7 +5,8 @@ import "./globals.css";
 import { NextIntlClientProvider } from 'next-intl';
 import SwiperNavbar from "../../components/navbar/Navbar";
 import Titlebar from "../../components/titlebar/Titlebar";
-import Footer from "../../components/footer/Footer";
+// footer hidden for now, made by + version live on the about page
+// import Footer from "../../components/footer/Footer";
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import ClientInit from '../../utils/client-init';
 import SwiperData from "../app/programdata.json"
@@ -14,17 +15,22 @@ import useLocaleStore from "../../stores/localeStore";
 import { getMessagesForLocale } from "../../utils/i18n";
 import SwiperToastProvider from "../../components/toast/SwiperToastProvider";
 import SplashScreen from "../../components/splash-screen/SplashScreen";
+import { RouterProvider } from "@heroui/react";
+import { useRouter } from "next/navigation";
 
 const fira_mono = Fira_Mono({ weight: "400", subsets: ["latin"] });
 
 export default function RootLayout({ children }) {
   const locale = useLocaleStore((s) => s.locale)
   const messages = getMessagesForLocale(locale)
+  // client-side nav for heroui links/tabs, otherwise every tab click is a full reload
+  const router = useRouter()
 
   return (
     <html lang={locale} className="dark tracking-wider ">
       <body className={`${fira_mono.className} `}>
         <NextIntlClientProvider locale={locale} messages={messages} timeZone="UTC">
+        <RouterProvider navigate={router.push}>
           <SplashScreen/>
 
           {/* Global modal */}
@@ -41,8 +47,9 @@ export default function RootLayout({ children }) {
               <NuqsAdapter>{children}</NuqsAdapter>
             </div>
 
-            <Footer />
+            {/* <Footer /> */}
           </main>
+        </RouterProvider>
         </NextIntlClientProvider>
       </body>
     </html>
