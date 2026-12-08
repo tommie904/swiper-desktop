@@ -10,6 +10,8 @@
     },
     "githubUrl": "https://github.com/tommie904/swiper-desktop",
     "portfolioUrl": "https://uzoekume.vercel.app/",
+    "ytDlpUrl": "https://github.com/yt-dlp/yt-dlp",
+    "ffmpegUrl": "https://ffmpeg.org",
     "programName": "Swiper",
     "tooltipDelay": 150
 }

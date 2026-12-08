@@ -4,7 +4,7 @@ import { Modal, Button, Separator, InputGroup, Radio, RadioGroup, Accordion, Des
 import { EllipsisVerticalIcon, FunnelIcon as FunnelIconSolid } from '@heroicons/react/24/solid';
 import { FunnelIcon } from '@heroicons/react/24/outline';
 import SwiperCard from '../../components/swiper-card/SwiperCard';
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { STATIC_SWIPER_ENDPOINTS, deleteRemoteFile } from './api-endpoints';
 import DlProgress from '../../components/dl-progress/DlProgress';
 import SiteIcon from '../../components/site-icon/SiteIcon';
@@ -25,7 +25,8 @@ const DownloaderPageContent = () => {
     const tNav = useTranslations('Navbar');
     // inputURL starts empty and gets hydrated from the saved setting on mount
     const [inputURL, setInputURL] = useState('')
-    const [isProcessingDisabled] = useState(getSettingsValue('disablePostProcessing'));
+    const [isProcessingDisabled, setIsProcessingDisabled] = useState(false)
+    const [maxHistoryLength, setMaxHistoryLength] = useState(12)
     const [downloadHistory, setDownloadHistory] = useState([])
     const [expandedHistoryKeys, setExpandedHistoryKeys] = useState(new Set())
     const [privateMode, setPrivateMode] = useState(false)
@@ -39,28 +40,52 @@ const DownloaderPageContent = () => {
     const [searchQuery, setSearchQuery] = useState('')
     // fileName/status/originalURL per tokenId, reported up by each HistoryEntry
     const [entryMeta, setEntryMeta] = useState({})
+    const hasHydratedInput = useRef(false)
     // Params
     const [tokenIdParam, settokenIdParam] = useQueryState(SwiperData['paramNames']['tokenId'])
 
     // History pane is hidden in private mode too, not just when the user's turned it off in settings
     const showHistory = !privateMode && !hideHistoryPane
 
-    const distinctBatches = [...new Set(downloadHistory.map((entry) => entry.batchId).filter(Boolean))]
-    const batchCounts = Object.fromEntries(distinctBatches.map((batchId) => [batchId, downloadHistory.filter((entry) => entry.batchId === batchId).length]))
-    const visibleBatchKeys = new Set(distinctBatches.filter((batchId) => !hiddenBatchFilters.has(batchId)))
-    // entries outside any batch aren't part of the checklist, so they're never hidden by it
-    const filteredHistory = downloadHistory.filter((entry) => !entry.batchId || !hiddenBatchFilters.has(entry.batchId))
+    const { distinctBatches, batchCounts } = useMemo(() => {
+        const counts = {}
+        const batches = []
+        for (const entry of downloadHistory) {
+            if (!entry.batchId) continue
+            if (!(entry.batchId in counts)) {
+                counts[entry.batchId] = 0
+                batches.push(entry.batchId)
+            }
+            counts[entry.batchId]++
+        }
+        return { distinctBatches: batches, batchCounts: counts }
+    }, [downloadHistory])
+
+    const visibleBatchKeys = useMemo(
+        () => new Set(distinctBatches.filter((batchId) => !hiddenBatchFilters.has(batchId))),
+        [distinctBatches, hiddenBatchFilters]
+    )
+
     // #N (Element), older batches without a stored label fall back to their size
-    const batchLabel = (batchId) => batchLabels[batchId]
+    const batchLabel = useCallback((batchId) => batchLabels[batchId]
         ? t('batchLabel', batchLabels[batchId])
-        : t('batchSourceCount', { count: batchCounts[batchId] ?? 0 })
-    const query = searchQuery.trim().toLowerCase()
-    const visibleHistory = filteredHistory
-        .filter((entry) => !query || [entryMeta[entry.tokenId]?.fileName, entry.batchId && batchLabel(entry.batchId), entryMeta[entry.tokenId]?.status]
-            .some((field) => field && String(field).toLowerCase().includes(query)))
-        .slice(0, getSettingsValue('maxHistoryLength'))
+        : t('batchSourceCount', { count: batchCounts[batchId] ?? 0 }), [batchLabels, batchCounts, t])
+
+    const visibleHistory = useMemo(() => {
+        // entries outside any batch aren't part of the checklist, so they're never hidden by it
+        const filtered = downloadHistory.filter((entry) => !entry.batchId || !hiddenBatchFilters.has(entry.batchId))
+        const query = searchQuery.trim().toLowerCase()
+        return filtered
+            .filter((entry) => !query || [entryMeta[entry.tokenId]?.fileName, entry.batchId && batchLabel(entry.batchId), entryMeta[entry.tokenId]?.status]
+                .some((field) => field && String(field).toLowerCase().includes(query)))
+            .slice(0, maxHistoryLength)
+    }, [downloadHistory, hiddenBatchFilters, searchQuery, entryMeta, batchLabel, maxHistoryLength])
+
     // bulk actions only touch what's on screen, so a search can't hide what gets deleted
-    const visibleSelected = visibleHistory.filter((entry) => selectedTokens.has(entry.tokenId))
+    const visibleSelected = useMemo(
+        () => visibleHistory.filter((entry) => selectedTokens.has(entry.tokenId)),
+        [visibleHistory, selectedTokens]
+    )
 
     // more than one non-blank line means a batch
     const urlLines = inputURL.split('\n').map((line) => line.trim()).filter(Boolean)
@@ -76,6 +101,9 @@ const DownloaderPageContent = () => {
         /* eslint-disable react-hooks/set-state-in-effect -- loading client-only persisted state, not derivable during render */
         const saved = getSettingsValue('inputUrl')
         if (saved) setInputURL(saved)
+        hasHydratedInput.current = true
+        setIsProcessingDisabled(getSettingsValue('disablePostProcessing'))
+        setMaxHistoryLength(getSettingsValue('maxHistoryLength'))
         setDownloadHistory((getSettingsValue('downloadHistory') ?? []).map(normalizeHistoryEntry))
         setBatchColors(getSettingsValue('batchColors') ?? {})
         setBatchLabels(getSettingsValue('batchLabels') ?? {})
@@ -83,11 +111,13 @@ const DownloaderPageContent = () => {
         setHideHistoryPane(getSettingsValue('hideHistoryPane'))
         setDownloadMode(getSettingsValue('audioOnly') ? 'dl-audio' : 'dl-vid')
         /* eslint-enable react-hooks/set-state-in-effect */
-    }, [tokenIdParam])
+    }, [])
 
-    // remember the typed url, unless private mode or mid-batch
+    // remember the typed url, unless private mode or mid-batch (debounced to avoid writing every keystroke)
     useEffect(() => {
-        if (!isBatch && !privateMode) modifySettings('inputUrl', inputURL)
+        if (!hasHydratedInput.current || isBatch || privateMode) return
+        const timer = setTimeout(() => modifySettings('inputUrl', inputURL), 250)
+        return () => clearTimeout(timer)
     }, [inputURL, isBatch, privateMode]);
 
     const postSingleUrl = async (url) => {
@@ -215,24 +245,36 @@ const DownloaderPageContent = () => {
         })
     }, [])
 
-    const dropFromSelection = (tokenIds) => {
-        setSelectedTokens((prev) => new Set([...prev].filter((t) => !tokenIds.includes(t))))
-    }
+    const dropEntriesState = useCallback((tokenIds) => {
+        const dropped = new Set(tokenIds)
+        setSelectedTokens((prev) => new Set([...prev].filter((t) => !dropped.has(t))))
+        setEntryMeta((prev) => {
+            let changed = false
+            const next = { ...prev }
+            for (const id of tokenIds) {
+                if (id in next) {
+                    delete next[id]
+                    changed = true
+                }
+            }
+            return changed ? next : prev
+        })
+    }, [])
 
     // Drops one entry from history
-    const deleteHistoryEntry = async (tokenId) => {
+    const deleteHistoryEntry = useCallback(async (tokenId) => {
         const updated = await removeFromHistory(tokenId)
         setDownloadHistory(updated)
-        dropFromSelection([tokenId])
-    }
+        dropEntriesState([tokenId])
+    }, [dropEntriesState])
 
     // Same but also wipes the file off disk
-    const deleteHistoryEntryAndFile = async (tokenId) => {
+    const deleteHistoryEntryAndFile = useCallback(async (tokenId) => {
         await deleteRemoteFile(tokenId)
         const updated = await removeFromHistory(tokenId)
         setDownloadHistory(updated)
-        dropFromSelection([tokenId])
-    }
+        dropEntriesState([tokenId])
+    }, [dropEntriesState])
 
     // bulk versions of the above, files are deleted in parallel and failures don't block the rest
     const deleteSelected = async (withFiles) => {
@@ -241,7 +283,7 @@ const DownloaderPageContent = () => {
         if (withFiles) await Promise.allSettled(tokenIds.map((tokenId) => deleteRemoteFile(tokenId)))
         const updated = await removeManyFromHistory(tokenIds)
         setDownloadHistory(updated)
-        dropFromSelection(tokenIds)
+        dropEntriesState(tokenIds)
         const jobIds = new Set(entries.map((entry) => entry.jobId))
         setExpandedHistoryKeys((prev) => new Set([...prev].filter((key) => !jobIds.has(key))))
     }
@@ -263,6 +305,7 @@ const DownloaderPageContent = () => {
             setSelectedTokens(new Set())
             setExpandedHistoryKeys(new Set())
             setHiddenBatchFilters(new Set())
+            setEntryMeta({})
         }
         confirmDialog({
             title: tSettings('clearHistoryTitle'),
@@ -352,7 +395,7 @@ const DownloaderPageContent = () => {
                 </RadioGroup>
 
                 {/* little message letting the user know that no post processing means it disables the ability to use the radio toggles */}
-                {getSettingsValue('disablePostProcessing') == true &&
+                {isProcessingDisabled &&
                     <Description className='mt-2'>{t('postProcessingDisabledNotice')}</Description>
                 }
 

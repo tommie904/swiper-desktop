@@ -19,7 +19,7 @@ const StatTile = ({ label, value }) => (
 const UserStatsPage = () => {
     const t = useTranslations('Stats');
     const tNav = useTranslations('Navbar');
-    const { data, error, isLoading } = useSWR(STATIC_SWIPER_ENDPOINTS.statsRequest, FETCHER, { dedupingInterval: 5000, refreshWhenHidden: true, })
+    const { data, error, isLoading } = useSWR(STATIC_SWIPER_ENDPOINTS.statsRequest, FETCHER, { dedupingInterval: 5000, refreshWhenHidden: false, })
     const stats = data?.message
 
     // Last 7 days of downloadsByDay, oldest first

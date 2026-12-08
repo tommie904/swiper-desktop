@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl';
 
 const SwiperNavbar = () => {
     // tabs are links, so the url is the selection. a trailing slash (old cached redirect) shouldn't break the match
-    const selected = usePathname().replace(/\/+$/, '') || '/'
+    const selected = usePathname()?.replace(/\/+$/, '') || '/'
     const t = useTranslations('Navbar');
     return (
         <div className="w-screen absolute" id="swiper-navbar-parent">

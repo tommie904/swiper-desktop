@@ -2,7 +2,7 @@
 
 import { FETCHER, resolveProcessStatusRequest } from "../../src/app/api-endpoints"
 import { Accordion, Checkbox, IconChevronDown, Link, Spinner, toast } from "@heroui/react"
-import { useEffect } from "react"
+import { memo, useEffect } from "react"
 import { QueueListIcon } from "@heroicons/react/24/solid"
 import useSWR from "swr"
 import { useTranslations } from "next-intl"
@@ -92,4 +92,4 @@ const HistoryEntry = ({ tokenId, jobId, batchId, color, batchName, isSelected, o
     )
 }
 
-export default HistoryEntry
+export default memo(HistoryEntry)

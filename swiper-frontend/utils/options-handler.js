@@ -43,6 +43,17 @@ export function normalizeHistoryEntry(entry) {
     return { jobId: entry.tokenId, url: null, ...entry }
 }
 
+let cachedSettings = null
+let storageListenerAttached = false
+
+function attachStorageInvalidation() {
+    if (storageListenerAttached || typeof window === 'undefined') return
+    storageListenerAttached = true
+    window.addEventListener('storage', (event) => {
+        if (event.key === settingsName || event.key === null) cachedSettings = null
+    })
+}
+
 // parse stored settings, falling back to a fresh copy of defaults if the blob is missing or corrupt
 function readSettings() {
     try {
@@ -52,9 +63,12 @@ function readSettings() {
     return { ...defaultSettings }
 }
 
-// make sure the stored blob exists and has every default key merged in
-export async function verifyExistence() {
-    if (typeof window === 'undefined') return;
+// load once into memory and merge any missing default keys
+function ensureSettingsLoaded() {
+    if (typeof window === 'undefined') return { ...defaultSettings }
+    attachStorageInvalidation()
+    if (cachedSettings) return cachedSettings
+
     const stored = localStorage.getItem(settingsName)
     const parsed = stored ? readSettings() : { ...defaultSettings }
     let updated = !stored
@@ -65,13 +79,20 @@ export async function verifyExistence() {
         }
     }
     if (updated) localStorage.setItem(settingsName, JSON.stringify(parsed))
+    cachedSettings = parsed
+    return cachedSettings
+}
+
+// make sure the stored blob exists and has every default key merged in
+export async function verifyExistence() {
+    ensureSettingsLoaded()
 }
 
 export async function modifySettings(key, value) {
-    await verifyExistence()
-    const settings = readSettings()
-    settings[key] = value
-    localStorage.setItem(settingsName, JSON.stringify(settings))
+    const settings = ensureSettingsLoaded()
+    const next = { ...settings, [key]: value }
+    cachedSettings = next
+    if (typeof window !== 'undefined') localStorage.setItem(settingsName, JSON.stringify(next))
 }
 
 // adds several entries in one write, a loop of single appends races on localStorage
@@ -140,12 +161,10 @@ export async function assignBatchLabel(batchId, takenElements = []) {
 
 export function getSettingsValue(key) {
     if (typeof window === 'undefined') return defaultSettings[key];
-    verifyExistence()
-    const settings = readSettings()
+    const settings = ensureSettingsLoaded()
     return key in settings ? settings[key] : defaultSettings[key]
 }
 
 export async function getSettingsObject() {
-    await verifyExistence()
-    return readSettings()
+    return { ...ensureSettingsLoaded() }
 }

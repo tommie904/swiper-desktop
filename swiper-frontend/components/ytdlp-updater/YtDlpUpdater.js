@@ -13,10 +13,14 @@ const YtDlpUpdater = () => {
     const [error, setError] = useState('')
 
     useEffect(() => {
-        fetch(STATIC_SWIPER_ENDPOINTS.toolVersions)
+        const controller = new AbortController()
+        fetch(STATIC_SWIPER_ENDPOINTS.toolVersions, { signal: controller.signal })
             .then((res) => res.json())
             .then((data) => setVersion(data?.message?.ytdlp ?? null))
-            .catch(() => setVersion(null))
+            .catch((ex) => {
+                if (ex?.name !== 'AbortError') setVersion(null)
+            })
+        return () => controller.abort()
     }, [])
 
     const update = async () => {
