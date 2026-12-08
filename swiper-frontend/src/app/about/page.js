@@ -1,5 +1,6 @@
 'use client'
 
+import Image from "next/image";
 import { Link, Separator } from "@heroui/react";
 import SwiperCard from "../../../components/swiper-card/SwiperCard";
 import SwiperData from "../programdata.json"
@@ -18,6 +19,17 @@ const AboutPage = () => {
             <meta
                 name="description"
                 content={t('metaDescription')} />
+            <div className="flex flex-col items-center gap-2">
+                <Image
+                    src="/icon.png"
+                    alt={tCommon('appName')}
+                    width={96}
+                    height={96}
+                    className="object-cover"
+                    priority
+                />
+                <p className="text-lg font-bold tracking-widest">{tCommon('appName')}</p>
+            </div>
             <SwiperCard className={'w-full'} title={tNav('about')} subtext={t('metaDescription')}>
                 <div className="flex flex-col gap-4">
                     <Link variant="ghost" href={SwiperData.githubUrl} target="_blank" rel="noopener noreferrer" className="swiper-style">{t('sourceCode')}</Link>

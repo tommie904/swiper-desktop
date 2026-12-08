@@ -1,3 +1,5 @@
+<img src="docs/icon.png" alt="Swiper" width="84" align="left" />
+
 # Swiper
 
 [![CI](https://github.com/tommie904/swiper-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/tommie904/swiper-desktop/actions/workflows/ci.yml)
@@ -5,6 +7,8 @@
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
 A free, open-source desktop app for downloading video and audio from the web, built on [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [FFmpeg](https://ffmpeg.org).
+
+<br clear="left" />
 
 ![Swiper](docs/screenshot.png)
 
