@@ -1,4 +1,4 @@
-<img src="docs/icon.png" alt="Swiper" width="84" align="left" />
+<img src="docs/icon.png" alt="Swiper" width="88" />
 
 # Swiper
 
@@ -7,8 +7,6 @@
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
 A free, open-source desktop app for downloading video and audio from the web, built on [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [FFmpeg](https://ffmpeg.org).
-
-<br clear="left" />
 
 ![Swiper](docs/screenshot.png)
 
